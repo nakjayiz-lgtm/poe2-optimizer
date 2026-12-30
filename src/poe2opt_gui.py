@@ -189,6 +189,29 @@ class App(tk.Tk):
         if selftest:
             self.after(300, self.run_selftest)
 
+    # ------------------------------------------------------------ ошибки интерфейса
+    def report_callback_exception(self, exc, val, tb):
+        """Любая ошибка Tk-колбэка: пишем в errors.log и показываем понятное окно (в exe консоли нет)."""
+        txt = "".join(traceback.format_exception(exc, val, tb))
+        path = os.path.join(core.DATA_DIR, "errors.log")
+        try:
+            os.makedirs(core.DATA_DIR, exist_ok=True)
+            with open(path, "a", encoding="utf-8") as fh:
+                fh.write(f"\n=== {datetime.datetime.now():%Y-%m-%d %H:%M:%S} v{core.APP_VERSION} ===\n{txt}")
+        except OSError:
+            pass
+        if self.selftest:
+            self._selftest_errors = getattr(self, "_selftest_errors", []) + [txt]
+            return
+        try:
+            messagebox.showwarning(ui.tr(self.lang, "err_title"), ui.tr(self.lang, "err_body", path=path), parent=self)
+        except tk.TclError:
+            pass
+        try:
+            self._set_status(ui.tr(self.lang, "err_title"), self.T["BAD"])
+        except tk.TclError:
+            pass
+
     # ------------------------------------------------------------ окно/стиль
     def _set_icon(self):
         ico = core.resource_path("assets", "icon.ico")
@@ -705,11 +728,18 @@ class App(tk.Tk):
             dcol = T["WARN"]
         elif diff:
             dtxt = ui.tr(lang, "rec_will_change", n=len(diff))
+            if len(diff) <= 3:  # мало изменений — сразу показываем, какие именно (что: было → станет)
+                names = []
+                for s, a, b in diff:
+                    lbl = s.get("label_en") if lang == "en" else s.get("label")
+                    names.append(f"{lbl}: {_fmt_val(s, a, lang)} → {_fmt_val(s, b, lang)}")
+                dtxt += " — " + "; ".join(names)
             dcol = T["GOOD"]
         else:
             dtxt = ui.tr(lang, "rec_nothing")
             dcol = T["MUTED"]
-        tk.Label(rec, text=dtxt, bg=T["PANEL"], fg=dcol, font=ui.font("body", 10, bold=True), anchor="w").pack(fill="x", padx=14, pady=(2, 10))
+        ui.autowrap(tk.Label(rec, text=dtxt, bg=T["PANEL"], fg=dcol, font=ui.font("body", 10, bold=True), anchor="w",
+                             justify="left", wraplength=int(380 * self.sc)), pad=30).pack(fill="x", padx=14, pady=(2, 10))
         # ---- правая колонка
         outer3, qa = ui.card(right, T)
         outer3.pack(fill="x")
@@ -1672,7 +1702,7 @@ class App(tk.Tk):
             with open(core.LOG_PATH, encoding="utf-8", errors="replace") as fh:
                 txt = fh.read()[-7000:]
         except OSError:
-            txt = "—"
+            txt = ui.tr(lang, "bk_log_empty")
         self.bk_log = tk.Text(inner, height=12, bg=T["BG2"], fg=T["MUTED"], font=ui.font("mono", 9), relief="flat",
                               wrap="word", padx=8, pady=6, insertbackground=T["FG"])
         self.bk_log.pack(fill="both", expand=True, padx=14, pady=(0, 12))
@@ -1819,7 +1849,13 @@ class App(tk.Tk):
         lang = self.lang
         msg = ui.tr(lang, "set_up_to_date", v=core.APP_VERSION)
         self._set_status(msg, self.T["ACCENT"])
-        messagebox.showinfo(ui.tr(lang, "set_update"), msg, parent=self)
+        if self.selftest:
+            return
+        if messagebox.askyesno(ui.tr(lang, "set_update"), msg + "\n\n" + ui.tr(lang, "set_update_go"), parent=self):
+            try:
+                webbrowser.open(core.RELEASES_URL)
+            except Exception as e:  # noqa: BLE001
+                self._set_status(str(e), self.T["BAD"])
 
     # ---- твики Windows (через tweaks.py, если доступен)
     def _tw_status_async(self):
@@ -1973,10 +2009,14 @@ class App(tk.Tk):
         r = tk.Frame(c, bg=T["PANEL"])
         r.pack(fill="x", padx=14, pady=(0, 6))
         ui.OrnateButton(r, ui.tr(lang, "set_browse"), self._pick_game_exe, kind="secondary", width=150, height=34).pack(side="left", padx=(0, 6))
-        ui.OrnateButton(r, ui.tr(lang, "set_auto"), self._auto_game_exe, kind="secondary", width=110, height=34).pack(side="left")
+        ui.OrnateButton(r, ui.tr(lang, "set_auto"), self._auto_game_exe, kind="secondary", width=110, height=34).pack(side="left", padx=(0, 6))
+        ui.OrnateButton(r, ui.tr(lang, "set_open_folder"), lambda: self._open_path(os.path.dirname(exe) if exe else ""),
+                        kind="ghost", width=170, height=34).pack(side="left")
         tk.Label(c, text=ui.tr(lang, "set_cfg"), bg=T["PANEL"], fg=T["MUTED"], font=ui.font("body", 9), anchor="w").pack(fill="x", padx=14, pady=(6, 0))
-        tk.Label(c, text=core.CONFIG_PATH, bg=T["PANEL"], fg=T["FG"], font=ui.font("mono", 9), anchor="w", justify="left",
-                 wraplength=int(860 * self.sc)).pack(fill="x", padx=14, pady=(0, 10))
+        ui.autowrap(tk.Label(c, text=core.CONFIG_PATH, bg=T["PANEL"], fg=T["FG"], font=ui.font("mono", 9), anchor="w", justify="left",
+                             wraplength=int(860 * self.sc)), pad=34).pack(fill="x", padx=14)
+        ui.OrnateButton(c, ui.tr(lang, "set_open_folder"), lambda: self._open_path(os.path.dirname(core.CONFIG_PATH)),
+                        kind="ghost", width=170, height=34).pack(anchor="w", padx=14, pady=(4, 10))
         # ---- Журналы
         o, c = ui.card(p, T)
         o.pack(fill="x", pady=(0, 8))
@@ -2303,7 +2343,7 @@ class App(tk.Tk):
             self._sound("ok")
             self._set_status(ui.tr(lang, "applied_ok", n=n, backup=os.path.basename(res["backup"] or "")), self.T["GOOD"])
             if not self.selftest:
-                msg = ui.tr(lang, "applied_ok", n=n, backup=res["backup"])
+                msg = ui.tr(lang, "applied_ok", n=n, backup=os.path.basename(res["backup"] or "")) + "\n" + ui.tr(lang, "applied_undo_hint")
                 exe = (self.hw or {}).get("game_exe") or core.GAME_EXE
                 if self._game_pids():
                     msg += "\n\n" + ui.tr(lang, "game_warn")
@@ -2663,6 +2703,10 @@ class App(tk.Tk):
             for key in ui.STRINGS["ru"]:
                 assert key in ui.STRINGS["en"], key
             log.append(f"i18n_keys={len(ui.STRINGS['ru'])} OK")
+            # ---- ошибки Tk-колбэков (report_callback_exception) за весь прогон
+            errs = getattr(self, "_selftest_errors", [])
+            assert not errs, errs[0][-400:]
+            log.append("ui_errors=0 OK")
             log.append("SELFTEST OK")
         except Exception as e:  # noqa: BLE001
             log.append("SELFTEST FAIL: " + repr(e))

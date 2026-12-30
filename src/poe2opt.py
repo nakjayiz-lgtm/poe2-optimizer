@@ -34,9 +34,10 @@ FROZEN = bool(getattr(sys, "frozen", False))
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 RES_DIR = getattr(sys, "_MEIPASS", SCRIPT_DIR)
 APP_NAME = "PoE2Optimizer"
-APP_VERSION = "4.3.2"
+APP_VERSION = "4.4.0"
 RENDERER_CHOICES = ("DirectX12", "Vulkan")
 DONATE_URL = "https://donatex.gg/donate/kailonely"
+RELEASES_URL = "https://github.com/nakjayiz-lgtm/poe2-optimizer/releases/latest"
 
 
 def resource_path(*parts):
