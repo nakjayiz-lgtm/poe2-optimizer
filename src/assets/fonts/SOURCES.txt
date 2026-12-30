@@ -1,0 +1,81 @@
+Bundled fonts for PoE2 Optimizer
+================================
+
+All four files are static TrueType fonts (not variable fonts), free for
+redistribution under the SIL Open Font License 1.1 (OFL). Both families
+cover Latin and Cyrillic, so the UI can render Russian and English text with
+the same typeface. The fonts are NOT installed into Windows; the app loads
+them privately at runtime (e.g. Pillow ImageFont.truetype / Qt
+QFontDatabase.addApplicationFont) straight from this folder.
+
+Files in this folder
+--------------------
+Heading-Bold.ttf     Cormorant Garamond Bold      -> displays as "Cormorant Garamond" Bold
+Heading-Regular.ttf  Cormorant Garamond SemiBold  -> displays as "Cormorant Garamond" SemiBold
+Body-Regular.ttf     PT Sans Regular              -> displays as "PT Sans" Regular
+Body-Bold.ttf        PT Sans Bold                 -> displays as "PT Sans" Bold
+
+(Heading-Regular.ttf is the SemiBold cut on purpose: Cormorant Garamond's
+true Regular is very thin and hard to read as a UI heading, while SemiBold
+keeps the epic serif look and stays legible on dark backgrounds.)
+
+Note for Tkinter users: Tk on Windows can only pick up fonts installed in
+Windows, so a Tk app should either install the fonts at runtime
+(AddFontResourceEx with FR_PRIVATE + WM_FONTCHANGE) or fall back to the
+system fonts. Qt / Pillow / DirectWrite-based toolkits can load them
+privately without installation.
+
+1) Heading serif - Cormorant Garamond
+-------------------------------------
+Family : Cormorant Garamond
+Designer / project : Christian Thalmann (CatharsisFonts), github.com/CatharsisFonts/Cormorant
+License : SIL Open Font License 1.1  -> licenses/CormorantGaramond-OFL.txt
+Source files (upstream static TTFs from the official repository):
+
+  Heading-Bold.ttf
+    https://raw.githubusercontent.com/CatharsisFonts/Cormorant/master/fonts/ttf/CormorantGaramond-Bold.ttf
+  Heading-Regular.ttf
+    https://raw.githubusercontent.com/CatharsisFonts/Cormorant/master/fonts/ttf/CormorantGaramond-SemiBold.ttf
+  License
+    https://raw.githubusercontent.com/CatharsisFonts/Cormorant/master/OFL.txt
+
+(The copy of the family in github.com/google/fonts, ofl/cormorantgaramond/,
+now ships only the variable file CormorantGaramond[wght].ttf, which is why
+the static cuts are taken from the upstream Cormorant repository instead.
+Google Fonts also distributes the same family at
+https://fonts.google.com/specimen/Cormorant+Garamond)
+
+2) Body sans - PT Sans
+----------------------
+Family : PT Sans
+Foundry : ParaType Ltd. (https://www.paratype.com/fonts/pt/pt-sans)
+License : SIL Open Font License 1.1  -> licenses/PT-Sans-OFL.txt
+Source files (static TTFs from the Google Fonts repository):
+
+  Body-Regular.ttf
+    https://raw.githubusercontent.com/google/fonts/main/ofl/ptsans/PT_Sans-Web-Regular.ttf
+  Body-Bold.ttf
+    https://raw.githubusercontent.com/google/fonts/main/ofl/ptsans/PT_Sans-Web-Bold.ttf
+  License
+    https://raw.githubusercontent.com/google/fonts/main/ofl/ptsans/OFL.txt
+
+("PT_Sans-Web-*" is the static desktop TTF that Google Fonts ships in
+ofl/ptsans; the "-Web" suffix is only a file name.)
+
+Licenses
+--------
+The OFL requires the license text to travel with the fonts. Both texts are
+in ./licenses/:
+  licenses/CormorantGaramond-OFL.txt
+  licenses/PT-Sans-OFL.txt
+The OFL allows bundling and redistribution with commercial or open-source
+software. The fonts may not be sold on their own, and any modified version
+must not use the families' Reserved Font Names.
+
+Verification
+------------
+  python tools/poe2_optimizer/assets/fonts/verify_fonts.py
+
+renders "Привет Ёжик 123", "The quick brown fox 123" and the full Russian
+alphabet with Pillow for each file, glyph by glyph, and fails if any glyph
+is empty or identical to the .notdef box. Result for all four fonts: PASS.

@@ -1,0 +1,594 @@
+{
+ "version": 1,
+ "groups": [
+  {
+   "id": "display_main",
+   "title": {
+    "ru": "Графика — основное (сильнее всего влияет на FPS)",
+    "en": "Graphics - main (biggest FPS impact)"
+   }
+  },
+  {
+   "id": "display_extra",
+   "title": {
+    "ru": "Графика — дополнительно (лимиты, синхронизация, API, окно)",
+    "en": "Graphics - extra (limits, sync, API, window)"
+   }
+  },
+  {
+   "id": "audio_net",
+   "title": {
+    "ru": "Звук, сеть, движок",
+    "en": "Sound, network, engine"
+   }
+  },
+  {
+   "id": "ui_misc",
+   "title": {
+    "ru": "Интерфейс",
+    "en": "Interface"
+   }
+  }
+ ],
+ "settings": [
+  {
+   "sec": "DISPLAY",
+   "key": "texture_quality",
+   "type": "choice",
+   "group": "display_main",
+   "impact": "high",
+   "effect": "fps_image",
+   "clarity": "warn",
+   "label": {
+    "ru": "Качество текстур",
+    "en": "Texture quality"
+   },
+   "hint": {
+    "ru": "Главный потребитель видеопамяти. На RX 580 (особенно 4 ГБ) Low/Medium заметно снижают нагрузку и фризы при подгрузке текстур.",
+    "en": "The main VRAM consumer. Lower = fewer texture-loading hitches, especially on 4 GB cards; slight softness up close."
+   },
+   "options": [
+    "Low",
+    "Medium",
+    "High"
+   ]
+  },
+  {
+   "sec": "DISPLAY",
+   "key": "shadow_type",
+   "type": "choice",
+   "group": "display_main",
+   "impact": "high",
+   "effect": "fps_image",
+   "clarity": "neutral",
+   "label": {
+    "ru": "Качество теней",
+    "en": "Shadow quality"
+   },
+   "hint": {
+    "ru": "Тени пересчитываются каждый кадр. Low — самый дешёвый вариант, разница в картинке умеренная.",
+    "en": "Shadows are recalculated every frame. Low is the cheapest; the visual difference is moderate."
+   },
+   "options": [
+    "Low",
+    "Medium",
+    "High"
+   ]
+  },
+  {
+   "sec": "DISPLAY",
+   "key": "global_illumination_detail",
+   "type": "choice",
+   "group": "display_main",
+   "impact": "high",
+   "effect": "fps",
+   "clarity": "neutral",
+   "label": {
+    "ru": "Глобальное освещение (GI)",
+    "en": "Global illumination (GI)"
+   },
+   "hint": {
+    "ru": "0 — самый дешёвый уровень (именно он стоит у вас сейчас).",
+    "en": "0 is the cheapest level. GI is one of the heaviest per-pixel effects in PoE2."
+   },
+   "options": [
+    "0",
+    "1"
+   ]
+  },
+  {
+   "sec": "DISPLAY",
+   "key": "light_quality",
+   "type": "choice",
+   "group": "display_main",
+   "impact": "high",
+   "effect": "fps",
+   "clarity": "neutral",
+   "label": {
+    "ru": "Качество освещения",
+    "en": "Lighting quality"
+   },
+   "hint": {
+    "ru": "Качество источников света. 0 — минимум.",
+    "en": "Quality of light sources and their range. 0 = minimum."
+   },
+   "options": [
+    "0",
+    "1"
+   ]
+  },
+  {
+   "sec": "DISPLAY",
+   "key": "screenspace_effects_resolution",
+   "type": "choice",
+   "group": "display_main",
+   "impact": "low",
+   "effect": "fps_image",
+   "clarity": "neutral",
+   "label": {
+    "ru": "Разрешение экранных эффектов",
+    "en": "Screen-space effects resolution"
+   },
+   "hint": {
+    "ru": "0 — низкое разрешение эффектов.",
+    "en": "0 = half-resolution effects (cheaper, slightly blurrier particles/glow)."
+   },
+   "options": [
+    "0",
+    "1"
+   ]
+  },
+  {
+   "sec": "DISPLAY",
+   "key": "water_detail",
+   "type": "choice",
+   "group": "display_main",
+   "impact": "low",
+   "effect": "fps",
+   "clarity": "neutral",
+   "label": {
+    "ru": "Детализация воды",
+    "en": "Water detail"
+   },
+   "hint": {
+    "ru": "0 — минимум (заметно в локациях с водой и берегом).",
+    "en": "0 = minimum (visible in water/coast locations)."
+   },
+   "options": [
+    "0",
+    "1"
+   ]
+  },
+  {
+   "sec": "DISPLAY",
+   "key": "texture_filtering",
+   "type": "choice",
+   "group": "display_main",
+   "impact": "low",
+   "effect": "image",
+   "clarity": "good",
+   "label": {
+    "ru": "Фильтрация текстур",
+    "en": "Texture filtering"
+   },
+   "hint": {
+    "ru": "Анизотропная фильтрация текстур. 0 — выключена.",
+    "en": "Anisotropic filtering. 1 = sharper textures at an angle (recommended), 0 = blurrier at distance."
+   },
+   "options": [
+    "0",
+    "1"
+   ]
+  },
+  {
+   "sec": "DISPLAY",
+   "key": "bloom_strength",
+   "type": "float",
+   "group": "display_main",
+   "impact": "low",
+   "effect": "fps_image",
+   "clarity": "neutral",
+   "label": {
+    "ru": "Сила свечения (bloom)",
+    "en": "Bloom strength"
+   },
+   "hint": {
+    "ru": "0 — выключено, 0.25 — как сейчас.",
+    "en": "0 = off, 0.25 = default glow. Bloom costs a little GPU time and softens highlights."
+   },
+   "min": 0.0,
+   "max": 1.0
+  },
+  {
+   "sec": "DISPLAY",
+   "key": "upscale",
+   "type": "choice",
+   "group": "display_main",
+   "impact": "high",
+   "effect": "image",
+   "clarity": "good",
+   "label": {
+    "ru": "Апскейлер (масштабирование)",
+    "en": "Upscaler"
+   },
+   "hint": {
+    "ru": "RX 580: FSR или Bilinear. FSR (пространственный) резче Bilinear, особенно когда динамическое разрешение снижает внутреннее разрешение. XeSS/DLSS — только для поддерживаемых GPU.",
+    "en": "FSR (spatial) is sharper than Bilinear and works on any GPU. XeSS/DLSS only on supported GPUs. Avoid Bilinear low sharpness: it makes the image soft."
+   },
+   "options": [
+    "Bilinear",
+    "FSR",
+    "XeSS",
+    "DLSS"
+   ]
+  },
+  {
+   "sec": "DISPLAY",
+   "key": "upscale_sharpness",
+   "type": "float",
+   "group": "display_main",
+   "impact": "low",
+   "effect": "image",
+   "clarity": "good",
+   "label": {
+    "ru": "Резкость апскейлера (sharpness)",
+    "en": "Upscaler sharpness"
+   },
+   "hint": {
+    "ru": "Повышает чёткость картинки при FSR (0…1, по умолчанию 0.15). Если картинка кажется «мыльной» — поднимите до 0.35–0.5.",
+    "en": "Sharpening strength for FSR (0..1, default 0.15). If the picture looks soft, raise to 0.35-0.5; above 0.7 may cause halos."
+   },
+   "min": 0.0,
+   "max": 1.0
+  },
+  {
+   "sec": "DISPLAY",
+   "key": "use_dynamic_resolution",
+   "type": "bool",
+   "group": "display_extra",
+   "impact": "high",
+   "effect": "fps_image",
+   "clarity": "warn",
+   "label": {
+    "ru": "Динамическое разрешение",
+    "en": "Dynamic resolution"
+   },
+   "hint": {
+    "ru": "Автоматически снижает внутреннее разрешение, когда FPS падает (официальная рекомендация GGG для GPU-bound). Включено — максимум FPS, но картинка мягче; выключено — резче, но FPS ниже.",
+    "en": "Automatically lowers internal resolution when FPS drops (GGG recommendation for GPU-bound). On = max FPS but softer image; off = sharper."
+   }
+  },
+  {
+   "sec": "DISPLAY",
+   "key": "dynamic_resolution_fps",
+   "type": "int",
+   "group": "display_extra",
+   "impact": "medium",
+   "effect": "fps_image",
+   "clarity": "warn",
+   "label": {
+    "ru": "Целевой FPS динамического разрешения",
+    "en": "Dynamic resolution target FPS"
+   },
+   "hint": {
+    "ru": "К какому FPS стремится динамическое разрешение. Чем выше цель — тем сильнее оно занижает разрешение (мыльнее картинка). 45–50 — компромисс: чётче при высоком FPS.",
+    "en": "The FPS the dynamic resolution aims for. Higher target = lower internal resolution (softer image). 45-50 is a sharp/performance compromise."
+   },
+   "min": 15,
+   "max": 480
+  },
+  {
+   "sec": "DISPLAY",
+   "key": "use_dynamic_particle_culling2",
+   "type": "bool",
+   "group": "display_extra",
+   "impact": "medium",
+   "effect": "fps",
+   "clarity": "neutral",
+   "label": {
+    "ru": "Динамическое отсечение частиц",
+    "en": "Dynamic particle culling"
+   },
+   "hint": {
+    "ru": "Меньше эффектов частиц в загруженных сценах.",
+    "en": "Fewer particle effects in crowded scenes."
+   }
+  },
+  {
+   "sec": "DISPLAY",
+   "key": "vsync_mode",
+   "type": "choice",
+   "group": "display_extra",
+   "impact": "medium",
+   "effect": "latency",
+   "clarity": "neutral",
+   "label": {
+    "ru": "Вертикальная синхронизация",
+    "en": "V-Sync"
+   },
+   "hint": {
+    "ru": "Off — меньше задержка ввода; Locked — без разрывов кадра.",
+    "en": "Off = lower input latency (recommended for performance); Locked = no tearing."
+   },
+   "options": [
+    "Off",
+    "Locked"
+   ]
+  },
+  {
+   "sec": "DISPLAY",
+   "key": "triple_buffering",
+   "type": "bool",
+   "group": "display_extra",
+   "impact": "medium",
+   "effect": "latency",
+   "clarity": "neutral",
+   "label": {
+    "ru": "Тройная буферизация",
+    "en": "Triple buffering"
+   },
+   "hint": {
+    "ru": "Имеет смысл только с включённым vsync.",
+    "en": "Only matters with V-Sync on."
+   }
+  },
+  {
+   "sec": "DISPLAY",
+   "key": "framerate_limit_enabled",
+   "type": "bool",
+   "group": "display_extra",
+   "impact": "medium",
+   "effect": "fps",
+   "clarity": "neutral",
+   "label": {
+    "ru": "Ограничение FPS включено",
+    "en": "FPS limit enabled"
+   },
+   "hint": {
+    "ru": "Включает лимит максимального FPS.",
+    "en": "Enables the maximum FPS cap."
+   }
+  },
+  {
+   "sec": "DISPLAY",
+   "key": "framerate_limit",
+   "type": "int",
+   "group": "display_extra",
+   "impact": "medium",
+   "effect": "fps",
+   "clarity": "neutral",
+   "label": {
+    "ru": "Лимит FPS",
+    "en": "FPS limit"
+   },
+   "hint": {
+    "ru": "Ставьте по частоте монитора (у вас 144) или 60 для ровного фреймтайма.",
+    "en": "Set to your monitor refresh rate or to 60 for a steady frame time."
+   },
+   "min": 1,
+   "max": 1000
+  },
+  {
+   "sec": "DISPLAY",
+   "key": "background_framerate_limit_enabled",
+   "type": "bool",
+   "group": "display_extra",
+   "impact": "low",
+   "effect": "fps",
+   "clarity": "neutral",
+   "label": {
+    "ru": "Лимит FPS в фоне включён",
+    "en": "Background FPS limit enabled"
+   },
+   "hint": {
+    "ru": "Ограничивает FPS, когда окно игры не в фокусе.",
+    "en": "Limits FPS when the game window is not focused."
+   }
+  },
+  {
+   "sec": "DISPLAY",
+   "key": "background_framerate_limit",
+   "type": "int",
+   "group": "display_extra",
+   "impact": "low",
+   "effect": "fps",
+   "clarity": "neutral",
+   "label": {
+    "ru": "Лимит FPS в фоне",
+    "en": "Background FPS limit"
+   },
+   "hint": {
+    "ru": "Сейчас 30 — разумно.",
+    "en": "30 is reasonable (saves power and heat while tabbed out)."
+   },
+   "min": 1,
+   "max": 1000
+  },
+  {
+   "sec": "DISPLAY",
+   "key": "hdr",
+   "type": "bool",
+   "group": "display_extra",
+   "impact": "low",
+   "effect": "image",
+   "clarity": "neutral",
+   "label": {
+    "ru": "HDR",
+    "en": "HDR"
+   },
+   "hint": {
+    "ru": "Включайте только если монитор поддерживает HDR. Влияние на FPS не подтверждено.",
+    "en": "Enable only if your monitor supports HDR. FPS impact is not confirmed."
+   }
+  },
+  {
+   "sec": "DISPLAY",
+   "key": "renderer_type",
+   "type": "choice",
+   "group": "display_extra",
+   "impact": "high",
+   "effect": "fps",
+   "clarity": "neutral",
+   "label": {
+    "ru": "Графический API (рендерер)",
+    "en": "Graphics API (renderer)"
+   },
+   "hint": {
+    "ru": "На RX 580 замер в лагере дал Vulkan быстрее DirectX12 (60.2 против 52.1 FPS, GPU 15.6 против 17.8 мс). Если Vulkan нестабилен (вылеты, артефакты) — выберите DirectX12. Менять только при закрытой игре.",
+    "en": "On RX 580 the camp benchmark gave Vulkan faster than DirectX12 (60.2 vs 52.1 FPS, GPU 15.6 vs 17.8 ms). If Vulkan is unstable (crashes, artifacts), pick DirectX12. Change only with the game closed."
+   },
+   "options": [
+    "DirectX12",
+    "Vulkan"
+   ]
+  },
+  {
+   "sec": "DISPLAY",
+   "key": "fullscreen",
+   "type": "bool",
+   "group": "display_extra",
+   "impact": "low",
+   "effect": "latency",
+   "clarity": "neutral",
+   "label": {
+    "ru": "Эксклюзивный полный экран (fullscreen)",
+    "en": "Exclusive fullscreen"
+   },
+   "hint": {
+    "ru": "Обычно лучше оставить выключенным (см. следующий пункт).",
+    "en": "Lowest latency on some systems; usually leave off for borderless."
+   }
+  },
+  {
+   "sec": "DISPLAY",
+   "key": "borderless_windowed_fullscreen",
+   "type": "bool",
+   "group": "display_extra",
+   "impact": "low",
+   "effect": "latency",
+   "clarity": "neutral",
+   "label": {
+    "ru": "Оконный без рамки на весь экран",
+    "en": "Borderless windowed fullscreen"
+   },
+   "hint": {
+    "ru": "Удобный Alt+Tab; по отзывам теряет ~5 FPS против эксклюзивного (спорно, проверяйте у себя).",
+    "en": "Convenient Alt+Tab; may cost a few FPS vs exclusive fullscreen (varies)."
+   }
+  },
+  {
+   "sec": "SOUND",
+   "key": "channel_count",
+   "type": "choice",
+   "group": "audio_net",
+   "impact": "medium",
+   "effect": "fps",
+   "clarity": "neutral",
+   "label": {
+    "ru": "Количество звуковых каналов",
+    "en": "Sound channels"
+   },
+   "hint": {
+    "ru": "low снижает нагрузку на CPU в бою (меньше одновременных звуков).",
+    "en": "low reduces CPU load in combat (fewer simultaneous sounds)."
+   },
+   "options": [
+    "low",
+    "high"
+   ]
+  },
+  {
+   "sec": "SOUND",
+   "key": "reverb_enabled2",
+   "type": "bool",
+   "group": "audio_net",
+   "impact": "low",
+   "effect": "fps",
+   "clarity": "neutral",
+   "label": {
+    "ru": "Реверберация",
+    "en": "Reverb"
+   },
+   "hint": {
+    "ru": "Обработка звука; выключение чуть разгружает CPU.",
+    "en": "Audio processing; off slightly reduces CPU load."
+   }
+  },
+  {
+   "sec": "SOUND",
+   "key": "mute_in_background",
+   "type": "bool",
+   "group": "audio_net",
+   "impact": "low",
+   "effect": "none",
+   "clarity": "neutral",
+   "label": {
+    "ru": "Без звука в фоне",
+    "en": "Mute in background"
+   },
+   "hint": {
+    "ru": "Личная настройка.",
+    "en": "Personal preference."
+   }
+  },
+  {
+   "sec": "NETWORKING",
+   "key": "networking_type",
+   "type": "choice",
+   "group": "audio_net",
+   "impact": "medium",
+   "effect": "latency",
+   "clarity": "neutral",
+   "label": {
+    "ru": "Сетевые предсказания",
+    "en": "Network prediction"
+   },
+   "hint": {
+    "ru": "predictive советовали на Reddit против «рывков» персонажа; официально не подтверждено — проверяйте у себя.",
+    "en": "predictive was suggested by the community against rubber-banding; not officially confirmed."
+   },
+   "options": [
+    "auto",
+    "predictive"
+   ]
+  },
+  {
+   "sec": "GENERAL",
+   "key": "engine_multithreading_mode",
+   "type": "choice",
+   "group": "audio_net",
+   "impact": "high",
+   "effect": "fps",
+   "clarity": "neutral",
+   "label": {
+    "ru": "Многопоточность движка",
+    "en": "Engine multithreading"
+   },
+   "hint": {
+    "ru": "enabled рекомендуется: в 1.0 GGG заявляла ~+25% производительности CPU.",
+    "en": "enabled is recommended: GGG reported ~+25% CPU performance in 1.0."
+   },
+   "options": [
+    "enabled",
+    "disabled"
+   ]
+  },
+  {
+   "sec": "UI",
+   "key": "reduce_user_interface_animations",
+   "type": "bool",
+   "group": "ui_misc",
+   "impact": "low",
+   "effect": "none",
+   "clarity": "neutral",
+   "label": {
+    "ru": "Меньше анимаций интерфейса",
+    "en": "Reduce UI animations"
+   },
+   "hint": {
+    "ru": "Убирает часть анимаций UI.",
+    "en": "Removes some interface animations."
+   }
+  }
+ ]
+}

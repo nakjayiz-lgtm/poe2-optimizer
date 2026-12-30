@@ -1,0 +1,495 @@
+{
+ "version": 1,
+ "profiles": {
+  "performance": {
+   "order": 1,
+   "title": {
+    "ru": "Макс. FPS",
+    "en": "Max FPS"
+   },
+   "desc": {
+    "ru": "Максимальный FPS без «мыла»: тяжёлые эффекты выключены (GI, свет, вода, bloom, тени Low), FSR + резкость 40%, динамическое разрешение с целью 50 и текстурой Low.",
+    "en": "Maximum FPS without a blurry picture: heavy effects off (GI, lighting, water, bloom, shadows Low), FSR + 40% sharpness, dynamic resolution targeting 50, Low textures."
+   },
+   "clarity": {
+    "ru": "Чёткость: FSR + резкость 0.4, фильтрация текстур вкл.; разрешение снижается только при падении FPS ниже цели 50.",
+    "en": "Clarity: FSR + 0.4 sharpness, anisotropic filtering on; resolution drops only when FPS falls below the 50 target."
+   },
+   "values": {
+    "DISPLAY.texture_filtering": "1",
+    "DISPLAY.screenspace_effects_resolution": "0",
+    "DISPLAY.light_quality": "0",
+    "DISPLAY.water_detail": "0",
+    "DISPLAY.global_illumination_detail": "0",
+    "DISPLAY.hdr": "false",
+    "DISPLAY.upscale": "FSR",
+    "DISPLAY.upscale_sharpness": "0.4",
+    "DISPLAY.triple_buffering": "false",
+    "DISPLAY.framerate_limit": "144",
+    "DISPLAY.background_framerate_limit": "30",
+    "DISPLAY.background_framerate_limit_enabled": "true",
+    "GENERAL.engine_multithreading_mode": "enabled",
+    "SOUND.channel_count": "low",
+    "DISPLAY.texture_quality": "Low",
+    "DISPLAY.shadow_type": "Low",
+    "DISPLAY.bloom_strength": "0",
+    "DISPLAY.use_dynamic_resolution": "true",
+    "DISPLAY.dynamic_resolution_fps": "50",
+    "DISPLAY.use_dynamic_particle_culling2": "true",
+    "DISPLAY.vsync_mode": "Off",
+    "DISPLAY.framerate_limit_enabled": "false",
+    "SOUND.reverb_enabled2": "false"
+   }
+  },
+  "balanced": {
+   "order": 2,
+   "title": {
+    "ru": "Баланс",
+    "en": "Balanced"
+   },
+   "desc": {
+    "ru": "Компромисс: динамическое разрешение выключено, текстуры Medium, тени Low, bloom 0.25, FSR + резкость 40%, V-Sync.",
+    "en": "Compromise: dynamic resolution off, Medium textures, Low shadows, bloom 0.25, FSR + 40% sharpness, V-Sync on."
+   },
+   "clarity": {
+    "ru": "Чёткость: полное внутреннее разрешение, FSR + резкость 0.4.",
+    "en": "Clarity: full internal resolution, FSR + 0.4 sharpness."
+   },
+   "values": {
+    "DISPLAY.texture_filtering": "1",
+    "DISPLAY.screenspace_effects_resolution": "0",
+    "DISPLAY.light_quality": "0",
+    "DISPLAY.water_detail": "0",
+    "DISPLAY.global_illumination_detail": "0",
+    "DISPLAY.hdr": "false",
+    "DISPLAY.upscale": "FSR",
+    "DISPLAY.upscale_sharpness": "0.4",
+    "DISPLAY.triple_buffering": "false",
+    "DISPLAY.framerate_limit": "144",
+    "DISPLAY.background_framerate_limit": "30",
+    "DISPLAY.background_framerate_limit_enabled": "true",
+    "GENERAL.engine_multithreading_mode": "enabled",
+    "SOUND.channel_count": "low",
+    "DISPLAY.texture_quality": "Medium",
+    "DISPLAY.shadow_type": "Low",
+    "DISPLAY.bloom_strength": "0.25",
+    "DISPLAY.use_dynamic_resolution": "false",
+    "DISPLAY.dynamic_resolution_fps": "50",
+    "DISPLAY.use_dynamic_particle_culling2": "true",
+    "DISPLAY.vsync_mode": "Locked",
+    "DISPLAY.framerate_limit_enabled": "false",
+    "SOUND.reverb_enabled2": "true"
+   }
+  },
+  "quality": {
+   "order": 3,
+   "title": {
+    "ru": "Качество",
+    "en": "Quality"
+   },
+   "desc": {
+    "ru": "Максимум красоты: текстуры и тени High, GI/свет/вода/эффекты включены, FSR + резкость 40%. Для мощных GPU.",
+    "en": "Maximum fidelity: High textures and shadows, GI/lighting/water/effects on, FSR + 40% sharpness. For strong GPUs."
+   },
+   "clarity": {
+    "ru": "Чёткость: полное разрешение, все эффекты включены.",
+    "en": "Clarity: full resolution, all effects on."
+   },
+   "values": {
+    "DISPLAY.texture_filtering": "1",
+    "DISPLAY.screenspace_effects_resolution": "1",
+    "DISPLAY.light_quality": "1",
+    "DISPLAY.water_detail": "1",
+    "DISPLAY.global_illumination_detail": "1",
+    "DISPLAY.hdr": "false",
+    "DISPLAY.upscale": "FSR",
+    "DISPLAY.upscale_sharpness": "0.4",
+    "DISPLAY.triple_buffering": "false",
+    "DISPLAY.framerate_limit": "144",
+    "DISPLAY.background_framerate_limit": "30",
+    "DISPLAY.background_framerate_limit_enabled": "true",
+    "GENERAL.engine_multithreading_mode": "enabled",
+    "SOUND.channel_count": "low",
+    "DISPLAY.texture_quality": "High",
+    "DISPLAY.shadow_type": "High",
+    "DISPLAY.bloom_strength": "0.25",
+    "DISPLAY.use_dynamic_resolution": "false",
+    "DISPLAY.dynamic_resolution_fps": "60",
+    "DISPLAY.use_dynamic_particle_culling2": "true",
+    "DISPLAY.vsync_mode": "Locked",
+    "DISPLAY.framerate_limit_enabled": "false",
+    "SOUND.reverb_enabled2": "true"
+   }
+  }
+ },
+ "clarity_presets": {
+  "sharp": {
+   "order": 1,
+   "title": {
+    "ru": "Чётко",
+    "en": "Sharp"
+   },
+   "desc": {
+    "ru": "Резкость 0.6, цель динам. разрешения 45 — максимально чёткая картинка при FSR.",
+    "en": "Sharpness 0.6, dynamic resolution target 45 - the crispest FSR image."
+   },
+   "values": {
+    "DISPLAY.upscale_sharpness": "0.6",
+    "DISPLAY.dynamic_resolution_fps": "45"
+   }
+  },
+  "balanced": {
+   "order": 2,
+   "title": {
+    "ru": "Баланс",
+    "en": "Balanced"
+   },
+   "desc": {
+    "ru": "Резкость 0.4, цель 50 — рекомендовано (без «мыла» и без перешарпа).",
+    "en": "Sharpness 0.4, target 50 - recommended (no blur, no halo)."
+   },
+   "values": {
+    "DISPLAY.upscale_sharpness": "0.4",
+    "DISPLAY.dynamic_resolution_fps": "50"
+   }
+  },
+  "soft": {
+   "order": 3,
+   "title": {
+    "ru": "Мягко",
+    "en": "Soft"
+   },
+   "desc": {
+    "ru": "Резкость 0.25, цель 60 — чуть больше FPS, картинка мягче.",
+    "en": "Sharpness 0.25, target 60 - a bit more FPS, softer picture."
+   },
+   "values": {
+    "DISPLAY.upscale_sharpness": "0.25",
+    "DISPLAY.dynamic_resolution_fps": "60"
+   }
+  }
+ },
+ "auto": {
+  "version": 2,
+  "default_profile": "balanced",
+  "gpu_tiers": [
+   {
+    "id": "weak",
+    "title": {
+     "ru": "Слабая / встроенная графика",
+     "en": "Weak / integrated graphics"
+    },
+    "patterns": [
+     "gt 710",
+     "gt 730",
+     "gt 1030",
+     "gt 940",
+     "gtx 745",
+     "gtx 750",
+     "gtx 950",
+     "gtx 960",
+     "hd graphics",
+     "uhd graphics",
+     "iris",
+     "radeon graphics",
+     "vega 3",
+     "vega 8",
+     "vega 11",
+     "rx 550",
+     "rx 560",
+     "r5 ",
+     "r7 ",
+     "mx110",
+     "mx130",
+     "mx150",
+     "mx250",
+     "mx350",
+     "mx450",
+     "gtx 1050",
+     "gtx 1630",
+     "rx 6400",
+     "rx 6500",
+     "arc a310",
+     "arc a380",
+     "quadro k",
+     "rx vega 8",
+     "gt 1010",
+     "rx 6300",
+     "610m",
+     "660m",
+     "680m",
+     "740m",
+     "760m",
+     "780m",
+     "arc 130v",
+     "arc 140v",
+     "geforce 910",
+     "geforce 920",
+     "geforce 930",
+     "geforce 940"
+    ]
+   },
+   {
+    "id": "mid",
+    "title": {
+     "ru": "Средний класс (RX 580, GTX 1060 и т.п.)",
+     "en": "Mid-range (RX 580, GTX 1060 etc.)"
+    },
+    "patterns": [
+     "rx 470",
+     "rx 480",
+     "rx 570",
+     "rx 580",
+     "rx 590",
+     "rx 5500",
+     "rx 5600",
+     "rx 6600",
+     "rx 6650",
+     "rx 7600",
+     "rx vega 56",
+     "rx vega 64",
+     "gtx 970",
+     "gtx 980",
+     "gtx 1060",
+     "gtx 1650",
+     "gtx 1660",
+     "gtx 1070",
+     "gtx 1080",
+     "gtx 980",
+     "arc a580",
+     "arc a750",
+     "arc a770",
+     "gtx titan",
+     "rtx 3050",
+     "rx 7650",
+     "arc b570"
+    ]
+   },
+   {
+    "id": "strong",
+    "title": {
+     "ru": "Сильная (RTX 20/30/40/50, RX 6000/7000 и новее)",
+     "en": "Strong (RTX 20/30/40/50, RX 6000/7000+)"
+    },
+    "patterns": [
+     "rtx 20",
+     "rtx 30",
+     "rtx 40",
+     "rtx 50",
+     "rtx 2070",
+     "rtx 2080",
+     "rx 5700",
+     "rx 6600 xt",
+     "rx 6700",
+     "rx 6750",
+     "rx 6800",
+     "rx 6900",
+     "rx 6950",
+     "rx 7700",
+     "rx 7800",
+     "rx 7900",
+     "rx 9070",
+     "rx 9060",
+     "rx 6700m",
+     "rx 7600 xt",
+     "arc b580",
+     "arc b770"
+    ]
+   }
+  ],
+  "decision": {
+   "weak": {
+    "min_pixels_performance": 0
+   },
+   "mid": {
+    "min_pixels_performance": 3686400,
+    "max_vram_for_quality": 0
+   },
+   "strong": {
+    "min_pixels_balanced": 8294400,
+    "min_vram_quality": 8192
+   }
+  },
+  "unknown_vram_rules": [
+   {
+    "when": {
+     "vram_mb_lte": 4096
+    },
+    "profile": "performance",
+    "reason": "low_vram"
+   },
+   {
+    "when": {
+     "vram_mb_lte": 8192
+    },
+    "profile": "balanced",
+    "reason": "mid_gpu"
+   },
+   {
+    "when": {
+     "vram_mb_gt": 8192
+    },
+    "profile": "quality",
+    "reason": "strong_gpu"
+   }
+  ],
+  "reasons": {
+   "strong_gpu": {
+    "ru": "Сильная видеокарта: «Качество» — полный набор эффектов, FPS остаётся комфортным.",
+    "en": "Strong GPU: Quality - all effects on, FPS stays comfortable."
+   },
+   "strong_4k": {
+    "ru": "Сильная видеокарта, но разрешение 4K и VRAM ≤ 8 ГБ: «Баланс» для стабильного FPS.",
+    "en": "Strong GPU, but 4K and ≤ 8 GB VRAM: Balanced for stable FPS."
+   },
+   "mid_gpu": {
+    "ru": "Средний класс (RX 580 / GTX 1060 и т.п.): «Баланс» — текстуры Medium, динамическое разрешение выключено.",
+    "en": "Mid-range (RX 580 / GTX 1060 etc.): Balanced - Medium textures, dynamic resolution off."
+   },
+   "mid_highres": {
+    "ru": "Средний класс и разрешение 1440p+: «Макс. FPS» — сначала отключаем тяжёлые эффекты, разрешение снижается только при падении FPS.",
+    "en": "Mid-range at 1440p+: Max FPS - heavy effects off first, resolution drops only when FPS falls."
+   },
+   "low_vram": {
+    "ru": "VRAM 4 ГБ и меньше: «Макс. FPS» — сначала отключаем тяжёлые эффекты, разрешение снижается только при падении FPS.",
+    "en": "4 GB VRAM or less: Max FPS - heavy effects off first, resolution drops only when FPS falls."
+   },
+   "weak_gpu": {
+    "ru": "Слабая или встроенная графика: «Макс. FPS».",
+    "en": "Weak or integrated graphics: Max FPS."
+   },
+   "unknown_hw": {
+    "ru": "Железо не распознано — выбран безопасный «Баланс».",
+    "en": "Hardware not detected - safe Balanced profile selected."
+   }
+  },
+  "renderer_recommend": {
+   "default": "DirectX12",
+   "rules": [
+    {
+     "when": {
+      "gpu_vendor_contains": "Intel"
+     },
+     "renderer": "Vulkan",
+     "reason": {
+      "ru": "На видеокартах Intel Vulkan обычно стабильнее.",
+      "en": "On Intel GPUs Vulkan is usually more stable."
+     }
+    },
+    {
+     "when": {
+      "gpu_vendor_contains": "RX 580"
+     },
+     "renderer": "Vulkan",
+     "reason": {
+      "ru": "На RX 580 замер в лагере дал Vulkan быстрее DirectX12: 60.2 против 52.1 FPS и GPU 15.6 против 17.8 мс. Если Vulkan нестабилен — верните DirectX12 в настройках игры.",
+      "en": "On RX 580 the camp benchmark gave Vulkan faster than DirectX12: 60.2 vs 52.1 FPS and GPU 15.6 vs 17.8 ms. If Vulkan is unstable, switch back to DirectX12 in game settings."
+     }
+    },
+    {
+     "when": {
+      "gpu_vendor_contains": "AMD"
+     },
+     "renderer": "DirectX12",
+     "reason": {
+      "ru": "На AMD по умолчанию DirectX12; Vulkan стоит проверить замером — на RX 580 он оказался быстрее.",
+      "en": "On AMD DirectX12 is the default; try Vulkan with a benchmark - on RX 580 it was faster."
+     }
+    },
+    {
+     "when": {
+      "gpu_vendor_contains": "NVIDIA"
+     },
+     "renderer": "DirectX12",
+     "reason": {
+      "ru": "DirectX12 — рекомендуемый рендерер; Vulkan — запасной вариант.",
+      "en": "DirectX12 is the recommended renderer; Vulkan is a fallback."
+     }
+    }
+   ]
+  },
+  "recommended_table": [
+   {
+    "class": {
+     "ru": "Слабая / встроенная (GT 1030, UHD, Vega 8, RX 550…)",
+     "en": "Weak / integrated (GT 1030, UHD, Vega 8, RX 550…)"
+    },
+    "profile": "performance",
+    "what": {
+     "ru": "Макс. FPS: GI/свет/вода/bloom выкл., тени Low, текстуры Low, FSR резкость 0.4, динам. разрешение (цель 50)",
+     "en": "Max FPS: GI/light/water/bloom off, Low shadows and textures, FSR sharpness 0.4, dynamic resolution (target 50)"
+    }
+   },
+   {
+    "class": {
+     "ru": "Средняя + 1080p (RX 580, GTX 1060…)",
+     "en": "Mid-range at 1080p (RX 580, GTX 1060…)"
+    },
+    "profile": "balanced",
+    "what": {
+     "ru": "Баланс: текстуры Medium, динам. разрешение выкл., тени Low, FSR резкость 0.4",
+     "en": "Balanced: Medium textures, dynamic resolution off, Low shadows, FSR sharpness 0.4"
+    }
+   },
+   {
+    "class": {
+     "ru": "Средняя + 1440p/4K (RX 580 на 2560×1440 и т.п.)",
+     "en": "Mid-range at 1440p/4K (RX 580 at 2560×1440 etc.)"
+    },
+    "profile": "performance",
+    "what": {
+     "ru": "Макс. FPS: эффекты выкл., динам. разрешение с целью 50 — проверено на RX 580 2048SP 1440p: 35 → 50 FPS",
+     "en": "Max FPS: effects off, dynamic resolution target 50 - measured on RX 580 2048SP 1440p: 35 → 50 FPS"
+    }
+   },
+   {
+    "class": {
+     "ru": "Сильная (RTX 20/30/40/50, RX 6000/7000…) до 1440p",
+     "en": "Strong (RTX 20/30/40/50, RX 6000/7000…) up to 1440p"
+    },
+    "profile": "quality",
+    "what": {
+     "ru": "Качество: текстуры/тени High, все эффекты, FSR резкость 0.4",
+     "en": "Quality: High textures/shadows, all effects, FSR sharpness 0.4"
+    }
+   },
+   {
+    "class": {
+     "ru": "Сильная + 4K с VRAM ≤ 8 ГБ",
+     "en": "Strong at 4K with ≤ 8 GB VRAM"
+    },
+    "profile": "balanced",
+    "what": {
+     "ru": "Баланс: полное разрешение без динамического снижения, тени Low",
+     "en": "Balanced: full resolution, no dynamic downscale, Low shadows"
+    }
+   }
+  ],
+  "fallback_rules": [
+   {
+    "id": "vram_le_4",
+    "when": {
+     "vram_mb_lte": 4096
+    },
+    "profile": "performance",
+    "reason": "low_vram"
+   },
+   {
+    "id": "vram_4_8",
+    "when": {
+     "vram_mb_lte": 8192
+    },
+    "profile": "balanced",
+    "reason": "mid_gpu"
+   },
+   {
+    "id": "vram_gt_8",
+    "when": {
+     "vram_mb_gt": 8192
+    },
+    "profile": "quality",
+    "reason": "strong_gpu"
+   }
+  ]
+ }
+}

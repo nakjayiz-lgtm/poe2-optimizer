@@ -1,0 +1,3 @@
+# Семейства шрифтов из этой папки (порядок = приоритет): заголовки — Cormorant Garamond, текст — PT Sans
+Cormorant Garamond
+PT Sans

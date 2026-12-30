@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*.spec
+
+# Build output
+build/
+dist/
+
+# Runtime data (never commit user state)
+user_settings.json
+autotune.json
+hw_report.txt
+hw_report.json
+selftest.log
+gui_error.log
+poe2opt-backups/
+tweaks-backups/
+src/poe2opt_log.md
+src/windows_tweaks_log.md
+src/poe2opt_state.txt
+src/tweaks_state.json
