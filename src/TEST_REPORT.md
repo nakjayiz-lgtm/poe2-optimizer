@@ -2,7 +2,7 @@
 
 Дата: 2026-12-30. Окружение: Windows 11 (сессия без прав администратора), Python 3.12.10, PowerShell 5.1,
 GPU AMD Radeon RX 580 2048SP, монитор 2560×1440, PoE2 1.0.1 (Steam, `PathOfExileSteam.exe`).
-Конфиг: `C:\Users\daniil\Documents\My Games\Path of Exile 2\poe2_production_Config.ini` (521 строка, 507 ключей, UTF-8 с BOM).
+Конфиг: `%USERPROFILE%\Documents\My Games\Path of Exile 2\poe2_production_Config.ini` (521 строка, 507 ключей, UTF-8 с BOM).
 
 ## 1. Что изменилось в версии 2 (после первого прототипа)
 
