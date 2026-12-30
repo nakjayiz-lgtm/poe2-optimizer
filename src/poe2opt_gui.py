@@ -526,8 +526,11 @@ class App(tk.Tk):
         self.page_title.configure(text=ui.tr(self.lang, f"p_{name}"))
         self.page_sub.configure(text=ui.tr(self.lang, f"p_{name}_sub"))
         if force or name not in self.pages:
+            # старые страницы уничтожаются вместе с содержимым — кэш тоже сбрасываем,
+            # иначе ссылки в self.pages указывают на удалённые окна (TclError → пустая страница)
             for w in self.content.winfo_children():
                 w.destroy()
+            self.pages = {}
             builder = getattr(self, f"_build_{name}")
             frame = tk.Frame(self.content, bg=self.T["BG"])
             builder(frame)
@@ -2603,6 +2606,15 @@ class App(tk.Tk):
             self.at = keep_at
             self._invalidate_pages()
             log.append(f"pages={len(NAV)} built ok")
+            # ---- навигация как пользователь (без force), два круга: возврат на старую страницу не должен падать
+            for _rnd in range(2):
+                for key, _sk in NAV:
+                    self._show_page(key, fade=False)
+                    self.update()
+                    fr = self.pages.get(key)
+                    assert fr is not None and fr.winfo_exists() and fr.winfo_manager() == "pack", key
+                    assert fr.winfo_children(), key
+            log.append("nav_roundtrip=OK")
             # ---- фоновый опрос процессов игры: UI-поток не блокируется tasklist
             self._gpids_ready = False
             self._tick_game_status()

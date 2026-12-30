@@ -9,7 +9,7 @@
 Auto-tuned profiles for your GPU · DirectX 12 / Vulkan picker · FSR sharpness ("no blur") · PresentMon benchmarks ·
 in-game overlay · byte-exact backups and rollback
 
-[![Download](https://img.shields.io/badge/⬇_DOWNLOAD-v4.3.0-d4af37?style=for-the-badge)](../../releases/latest)
+[![Download](https://img.shields.io/badge/⬇_DOWNLOAD-v4.3.1-d4af37?style=for-the-badge)](../../releases/latest)
 [![License](https://img.shields.io/badge/license-MIT-4c9be8?style=for-the-badge)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Windows_10_/_11_x64-0078D6?style=for-the-badge&logo=windows11&logoColor=white)](#installation)
 [![ToS-safe](https://img.shields.io/badge/ToS--safe-INI_+_OS_settings_only-2ea44f?style=for-the-badge)](#-safety-and-tos)
@@ -23,7 +23,11 @@ in-game overlay · byte-exact backups and rollback
 
 ---
 
-> 🆕 **What's new in 4.3.0 — new icon, no clipped text, smoother window.**
+> 🆕 **What's new in 4.3.1 — fixed: tabs no longer open empty.** Switching to a new tab destroyed the old pages but kept
+> them in the cache, so returning to a visited tab raised `TclError: bad window path name` and the page stayed blank.
+> The cache is now reset together with the pages, and a GUI self-test walks all 7 tabs twice (`nav_roundtrip=OK`).
+>
+> **From 4.3.0 — new icon, no clipped text, smoother window.**
 > * **Redrawn icon** (same emblem): rounded-square avatar with transparent corners, richer gold bevel, crisp at 16–48 px — used
 >   for the exe, the window, the sidebar logo and the Home page.
 > * **Texts no longer cut off** — long paths and descriptions wrap to the real card width (Home, Profiles, recommendation).
@@ -166,7 +170,7 @@ with the same average FPS (48.4 vs 48.9/48.0). Full internal resolution is kept;
   hardware report, clarity presets, field-for-field apply, **byte-exact rollback (SHA-256)**, PresentMon-missing handling, overlay demo FPS,
   7 pages built, hardware report from GUI, donate URL, 226 i18n keys.
 * **Clean-profile exe test**: the built `PoE2Optimizer.exe` run in an environment **without Python in PATH**, with its own `LOCALAPPDATA`
-  and a copied config → `--selftest` exit code 0, config copy unchanged, no console windows, window title *"PoE 2 Optimizer 4.3.0"*.
+  and a copied config → `--selftest` exit code 0, config copy unchanged, no console windows, window title *"PoE 2 Optimizer 4.3.1"*.
 * Full test report: [`src/TEST_REPORT.md`](src/TEST_REPORT.md).
 
 > **Honesty note.** These are real measurements from one machine. Other GPUs, CPUs and resolutions will give different absolute numbers —
@@ -176,7 +180,7 @@ with the same average FPS (48.4 vs 48.9/48.0). Full internal resolution is kept;
 
 ## 🚀 Installation
 
-1. **Download** the latest release: [`PoE2Optimizer-4.3.0-win64.zip`](../../releases/latest) (≈ 11.6 MB) — or the single `PoE2Optimizer-4.3.0.exe`.
+1. **Download** the latest release: [`PoE2Optimizer-4.3.1-win64.zip`](../../releases/latest) (≈ 11.6 MB) — or the single `PoE2Optimizer-4.3.1.exe`.
    The exe is **portable**: Python is not required, nothing is installed, no console window opens.
 2. **Close Path of Exile 2.** (The game reads its settings only at start and rewrites the config on exit.)
 3. **Run `PoE2Optimizer.exe`.** Windows SmartScreen may warn about an unsigned app: *More info → Run anyway*.
@@ -314,7 +318,7 @@ Environment overrides for testing: `POE2OPT_CONFIG`, `POE2OPT_DATA_DIR`, `POE2OP
 python -m pip install pyinstaller
 cd src
 python selftest.py        # CLI + GUI selftest on a temporary copy of the config (the real config is untouched)
-python build.py           # -> dist/PoE2Optimizer.exe + dist/PoE2Optimizer-4.3.0-win64.zip
+python build.py           # -> dist/PoE2Optimizer.exe + dist/PoE2Optimizer-4.3.1-win64.zip
 python build.py --no-zip  # exe only
 ```
 
