@@ -734,6 +734,16 @@ class App(tk.Tk):
         ui.OrnateButton(qa_in, ui.tr(lang, "nav_backups"), lambda: self._show_page("backups"), kind="ghost",
                         width=bw, height=40).pack(pady=4)
         tk.Label(qa_in, text=ui.tr(lang, "footer_keys"), bg=T["PANEL"], fg=T["MUTED"], font=ui.font("body", 8)).pack(pady=(8, 0))
+        # ---- «Как пользоваться»: коротко для тех, кто вообще не разбирается
+        outer4, how = ui.card(right, T)
+        outer4.pack(fill="x", pady=(12, 0))
+        ui.section(how, ui.tr(lang, "howto_title"), T).pack(fill="x", padx=14, pady=(10, 2))
+        for _i in (1, 2, 3):
+            ui.autowrap(tk.Label(how, text=ui.tr(lang, f"howto_{_i}"), bg=T["PANEL"], fg=T["FG"], font=ui.font("body", 9),
+                                 anchor="w", justify="left", wraplength=int(300 * self.sc)),
+                        pad=36).pack(fill="x", padx=14, pady=(0, 4))
+        ui.autowrap(tk.Label(how, text=ui.tr(lang, "howto_note"), bg=T["PANEL"], fg=T["MUTED"], font=ui.font("body", 8),
+                             anchor="w", justify="left"), pad=36).pack(fill="x", padx=14, pady=(2, 10))
 
     def _tick_home_status(self):
         """Пока железо определяется — обновлять строки статуса на главной (если страница открыта)."""

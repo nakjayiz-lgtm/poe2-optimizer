@@ -247,3 +247,15 @@ DX12 + performance + clarity balanced (23/23, VERIFY OK); бэкапы v4 — `p
   `selftest.py` → SELFTEST OK (`nav_roundtrip=OK`, `i18n_keys=226`); exe в чистом профиле без Python в PATH → `--selftest` exit 0,
   GUI-окно «PoE 2 Optimizer 4.3.1».
 * Не проверялось: сценарий с реальным запуском игры (игра закрыта).
+
+## 15. v4.3.2 — памятка «Как пользоваться» на главной
+
+* `poe2opt_gui.py` (`_build_home`): в правую колонку под блоком кнопок добавлена карточка «Как пользоваться» — 3 шага
+  (закрыть игру → «Оптимизировать» → «Да» на вопрос о запуске → автооверлей, Ctrl+Alt+O) и примечание про остальные вкладки.
+* `poe2ui.py`: +5 ключей RU/EN (`howto_title`, `howto_1`, `howto_2`, `howto_3`, `howto_note`) → 231 ключ; тексты коротко
+  переносятся через `ui.autowrap`.
+* Проверено визуально: RU (реальный профиль, 1256×869) и EN (тема steel) — карточка целиком помещается под кнопками,
+  ничего не обрезается и не вылезает за окно.
+* Версия 4.3.2 (`APP_VERSION`, FileVersion 4.3.2.0). `selftest.py` → SELFTEST OK (`nav_roundtrip=OK`, `i18n_keys=231`);
+  exe 4.3.2 в чистом профиле → `--selftest` exit 0, окно «PoE 2 Optimizer 4.3.2»; обновлены `screenshots/gui_home_ru.png`,
+  `gui_home_en_steel.png`, `exe_clean_profile_home.png`.

@@ -228,6 +228,11 @@ STRINGS = {
         "hw_report_saved": "Отчёт сохранён:\n{path}\n\nhw_report.txt и hw_report.json — пришлите их автору, если профиль подобран неверно: так таблица GPU станет точнее.",
         "hw_report_err": "Не удалось сохранить отчёт: {err}",
         "footer_keys": "Ctrl+Alt+O — оверлей\nCtrl+Alt+M — окно мода",
+        "howto_title": "Как пользоваться",
+        "howto_1": "1. Закройте игру и нажмите «Оптимизировать». Настройки применятся сами, а старые сохранятся в «Бэкапах» — их можно вернуть кнопкой «Откатить».",
+        "howto_2": "2. На вопрос «Запустить Path of Exile 2?» ответьте «Да» — игра откроется уже с новыми настройками.",
+        "howto_3": "3. Пока игра запущена, поверх неё сам появится оверлей с FPS. Спрятать или показать его — Ctrl+Alt+O.",
+        "howto_note": "Больше ничего делать не нужно: остальные вкладки — для тонкой настройки.",
         "selftest": "Автотест",
     },
     "en": {
@@ -361,6 +366,11 @@ STRINGS = {
         "hw_report_saved": "Report saved:\n{path}\n\nhw_report.txt and hw_report.json - send them to the author if the profile was picked wrongly: it makes the GPU table more accurate.",
         "hw_report_err": "Could not save the report: {err}",
         "footer_keys": "Ctrl+Alt+O - overlay\nCtrl+Alt+M - mod window",
+        "howto_title": "How to use",
+        "howto_1": "1. Close the game and click Optimize. Settings are applied automatically, and the old ones are kept in Backups — the Roll back button restores them.",
+        "howto_2": "2. When asked \"Launch Path of Exile 2?\", click Yes — the game starts with the new settings.",
+        "howto_3": "3. While the game runs, the FPS overlay appears over it by itself. Hide or show it with Ctrl+Alt+O.",
+        "howto_note": "That's all you need to do; the other tabs are for fine-tuning.",
         "selftest": "Self-test",
     },
 }
