@@ -9,7 +9,7 @@
 Auto-tuned profiles for your GPU · DirectX 12 / Vulkan picker · FSR sharpness ("no blur") · PresentMon benchmarks ·
 in-game overlay · byte-exact backups and rollback
 
-[![Download](https://img.shields.io/badge/⬇_DOWNLOAD-v4.2.0-d4af37?style=for-the-badge)](../../releases/latest)
+[![Download](https://img.shields.io/badge/⬇_DOWNLOAD-v4.3.0-d4af37?style=for-the-badge)](../../releases/latest)
 [![License](https://img.shields.io/badge/license-MIT-4c9be8?style=for-the-badge)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Windows_10_/_11_x64-0078D6?style=for-the-badge&logo=windows11&logoColor=white)](#installation)
 [![ToS-safe](https://img.shields.io/badge/ToS--safe-INI_+_OS_settings_only-2ea44f?style=for-the-badge)](#-safety-and-tos)
@@ -23,9 +23,15 @@ in-game overlay · byte-exact backups and rollback
 
 ---
 
-> 🆕 **What's new in 4.2.0 — the "one click" flow.** Run `PoE2Optimizer.exe` → it detects your hardware and the game by itself →
-> click **Optimize** → the app asks *"Launch Path of Exile 2 now?"* → the game starts with the new settings, and the **overlay
-> appears automatically** while the game is running (and hides when it exits). No Python, no console, no manual steps.
+> 🆕 **What's new in 4.3.0 — new icon, no clipped text, smoother window.**
+> * **Redrawn icon** (same emblem): rounded-square avatar with transparent corners, richer gold bevel, crisp at 16–48 px — used
+>   for the exe, the window, the sidebar logo and the Home page.
+> * **Texts no longer cut off** — long paths and descriptions wrap to the real card width (Home, Profiles, recommendation).
+> * **The window no longer stutters** — the game-process check (`tasklist`) runs in a background thread instead of the UI thread.
+> * **Optimize with nothing to change** now also offers to launch the game; the Backups list always marks the latest backup.
+>
+> *From 4.2.0:* the **"one click" flow** — click **Optimize** → the app asks *"Launch Path of Exile 2 now?"* → the game starts
+> with the new settings and the **overlay appears automatically** while the game runs (and hides when it exits).
 
 ## Why this exists
 
@@ -158,9 +164,9 @@ with the same average FPS (48.4 vs 48.9/48.0). Full internal resolution is kept;
 * `python selftest.py` → **`SELFTEST OK`** — GUI + CLI run on a **temporary copy of the config** (the real config is never touched):
   29 settings, 9 auto-selection rules, renderer recommendation, GPU tier matching, renderer in profile/pending, pick-by-benchmark logic,
   hardware report, clarity presets, field-for-field apply, **byte-exact rollback (SHA-256)**, PresentMon-missing handling, overlay demo FPS,
-  7 pages built, hardware report from GUI, donate URL, 222 i18n keys.
+  7 pages built, hardware report from GUI, donate URL, 226 i18n keys.
 * **Clean-profile exe test**: the built `PoE2Optimizer.exe` run in an environment **without Python in PATH**, with its own `LOCALAPPDATA`
-  and a copied config → `--selftest` exit code 0, config copy unchanged, no console windows, window title *"PoE 2 Optimizer 4.2.0"*.
+  and a copied config → `--selftest` exit code 0, config copy unchanged, no console windows, window title *"PoE 2 Optimizer 4.3.0"*.
 * Full test report: [`src/TEST_REPORT.md`](src/TEST_REPORT.md).
 
 > **Honesty note.** These are real measurements from one machine. Other GPUs, CPUs and resolutions will give different absolute numbers —
@@ -170,7 +176,7 @@ with the same average FPS (48.4 vs 48.9/48.0). Full internal resolution is kept;
 
 ## 🚀 Installation
 
-1. **Download** the latest release: [`PoE2Optimizer-4.2.0-win64.zip`](../../releases/latest) (≈ 11.5 MB) — or the single `PoE2Optimizer-4.2.0.exe`.
+1. **Download** the latest release: [`PoE2Optimizer-4.3.0-win64.zip`](../../releases/latest) (≈ 11.6 MB) — or the single `PoE2Optimizer-4.3.0.exe`.
    The exe is **portable**: Python is not required, nothing is installed, no console window opens.
 2. **Close Path of Exile 2.** (The game reads its settings only at start and rewrites the config on exit.)
 3. **Run `PoE2Optimizer.exe`.** Windows SmartScreen may warn about an unsigned app: *More info → Run anyway*.
@@ -308,7 +314,7 @@ Environment overrides for testing: `POE2OPT_CONFIG`, `POE2OPT_DATA_DIR`, `POE2OP
 python -m pip install pyinstaller
 cd src
 python selftest.py        # CLI + GUI selftest on a temporary copy of the config (the real config is untouched)
-python build.py           # -> dist/PoE2Optimizer.exe + dist/PoE2Optimizer-4.2.0-win64.zip
+python build.py           # -> dist/PoE2Optimizer.exe + dist/PoE2Optimizer-4.3.0-win64.zip
 python build.py --no-zip  # exe only
 ```
 
@@ -320,7 +326,7 @@ Runtime dependencies: Python standard library + `psutil` (process detection); tk
 | Path | Purpose |
 |---|---|
 | `src/poe2opt_gui.py` | the window (7 pages) — entry point of the exe and `pythonw` |
-| `src/poe2ui.py` | themes, fonts, RU/EN strings (222 keys), widgets |
+| `src/poe2ui.py` | themes, fonts, RU/EN strings (226 keys), widgets |
 | `src/poe2opt.py` | core: 29 settings, profiles, renderer, INI read/write, backup/rollback, log, verify, PresentMon CSV, CLI |
 | `src/autotune.py` | pick-by-benchmark logic (candidates, results, best pick, state JSON) |
 | `src/hwdetect.py` | GPU / VRAM / driver / CPU / RAM / OS / display detection, game lookup, recommendations, hardware report |

@@ -227,7 +227,7 @@ STRINGS = {
         "hw_report_ok": "Отчёт о железе сохранён: {path}",
         "hw_report_saved": "Отчёт сохранён:\n{path}\n\nhw_report.txt и hw_report.json — пришлите их автору, если профиль подобран неверно: так таблица GPU станет точнее.",
         "hw_report_err": "Не удалось сохранить отчёт: {err}",
-        "footer_keys": "Ctrl+Alt+O — оверлей · Ctrl+Alt+M — окно",
+        "footer_keys": "Ctrl+Alt+O — оверлей\nCtrl+Alt+M — окно мода",
         "selftest": "Автотест",
     },
     "en": {
@@ -360,7 +360,7 @@ STRINGS = {
         "hw_report_ok": "Hardware report saved: {path}",
         "hw_report_saved": "Report saved:\n{path}\n\nhw_report.txt and hw_report.json - send them to the author if the profile was picked wrongly: it makes the GPU table more accurate.",
         "hw_report_err": "Could not save the report: {err}",
-        "footer_keys": "Ctrl+Alt+O - overlay · Ctrl+Alt+M - window",
+        "footer_keys": "Ctrl+Alt+O - overlay\nCtrl+Alt+M - mod window",
         "selftest": "Self-test",
     },
 }
@@ -578,6 +578,19 @@ class ScrollFrame(tk.Frame):
 
     def scroll_top(self):
         self.canvas.yview_moveto(0)
+
+
+def autowrap(widget, pad=0):
+    """Держать wraplength метки равным её реальной ширине, чтобы текст не обрезался."""
+    def _on_cfg(ev):
+        try:
+            w = max(40, ev.width - pad)
+            if int(widget.cget("wraplength") or 0) != w:
+                widget.configure(wraplength=w)
+        except tk.TclError:
+            pass
+    widget.bind("<Configure>", _on_cfg, add="+")
+    return widget
 
 
 def card(parent, T, bg_key="PANEL", pad=0):

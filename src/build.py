@@ -31,7 +31,7 @@ os.environ.setdefault("PYTHONIOENCODING", "utf-8")
 import poe2opt as core  # noqa: E402
 
 NAME = core.APP_NAME                # PoE2Optimizer
-VERSION = core.APP_VERSION          # 4.2.0
+VERSION = core.APP_VERSION          # 4.3.0
 VERSION_TUPLE = tuple(int(x) for x in (VERSION.split(".") + ["0", "0", "0", "0"])[:4])
 BUILD_DIR = os.path.join(HERE, "build")
 DIST_DIR = os.path.join(HERE, "dist")

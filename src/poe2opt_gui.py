@@ -158,6 +158,10 @@ class App(tk.Tk):
         self.live = None
         self.ovl = None
         self._auto_ovl_on = False   # оверлей показан автоматически при старте игры
+        self._gpids = []            # кэш PID игры (обновляется в фоне, UI не блокируется)
+        self._gpids_busy = False
+        self._gpids_ready = False
+        self._gpids_q = queue.Queue()
         self._hk = None
         self._hkq = queue.Queue()
         self._apply_q = queue.Queue()
@@ -496,7 +500,7 @@ class App(tk.Tk):
                     txt = ui.tr(self.lang, "profile")
                 self.lbl_chip_profile.configure(text=txt)
             if self.lbl_game is not None:
-                pids = self._game_pids()
+                pids = self._gpids
                 if pids:
                     self.lbl_game.configure(text=ui.tr(self.lang, "game_running", pid=pids[0]), fg=self.T["GOOD"])
                 else:
@@ -652,8 +656,9 @@ class App(tk.Tk):
                      anchor="nw", width=15).grid(row=i, column=0, sticky="nw", pady=3)
             txt, color = self._status_value(key)
             lbl = tk.Label(grid, text=txt, bg=T["PANEL"], fg=color, font=ui.font("body", 10, bold=(key == "profile")),
-                           anchor="w", justify="left", wraplength=int(560 * self.sc))
+                           anchor="w", justify="left", wraplength=int(380 * self.sc))
             lbl.grid(row=i, column=1, sticky="w", pady=3)
+            ui.autowrap(lbl, pad=4)
             self.home_status_lbls[key] = lbl
         if self.hw is None:
             self.after(200, self._tick_home_status)
@@ -668,6 +673,7 @@ class App(tk.Tk):
                         width=int(150 * self.sc), height=int(62 * self.sc), font_spec=ui.font("body", 10, bold=True)).pack(side="left", padx=(8, 0))
         self.lbl_home_warn = tk.Label(left, text="", bg=T["BG"], fg=T["WARN"], font=ui.font("body", 9), anchor="w", justify="left")
         self.lbl_home_warn.pack(fill="x", pady=(4, 0))
+        ui.autowrap(self.lbl_home_warn, pad=4)
         # ---- рекомендация
         outer2, rec = ui.card(left, T)
         outer2.pack(fill="x", pady=(12, 0))
@@ -685,11 +691,11 @@ class App(tk.Tk):
         tk.Label(line1, text=f"   {ui.tr(lang, 'rec_clarity')}: {cl_txt}", bg=T["PANEL"], fg=T["MUTED"],
                  font=ui.font("body", 10)).pack(side="left", padx=(8, 0))
         rtxt, rcol = self._renderer_line()
-        tk.Label(rec, text=rtxt, bg=T["PANEL"], fg=rcol, font=ui.font("body", 10, bold=True), anchor="w", justify="left",
-                 wraplength=int(640 * self.sc)).pack(fill="x", padx=14, pady=(0, 2))
+        ui.autowrap(tk.Label(rec, text=rtxt, bg=T["PANEL"], fg=rcol, font=ui.font("body", 10, bold=True), anchor="w",
+                             justify="left", wraplength=int(380 * self.sc)), pad=30).pack(fill="x", padx=14, pady=(0, 2))
         if reason:
-            tk.Label(rec, text=reason, bg=T["PANEL"], fg=T["FG"], font=ui.font("body", 10), anchor="w", justify="left",
-                     wraplength=int(640 * self.sc)).pack(fill="x", padx=14, pady=(0, 4))
+            ui.autowrap(tk.Label(rec, text=reason, bg=T["PANEL"], fg=T["FG"], font=ui.font("body", 10), anchor="w",
+                                 justify="left", wraplength=int(380 * self.sc)), pad=30).pack(fill="x", padx=14, pady=(0, 4))
         diff = self._diff_pending()
         if not self.cur:
             dtxt = ui.tr(lang, "cfg_missing_hint")
@@ -792,12 +798,13 @@ class App(tk.Tk):
         if sel:
             tk.Label(top, text="◆ " + ui.tr(lang, "selected"), bg=inner.cget("bg"), fg=T["ACCENT"],
                      font=ui.font("body", 9, bold=True)).pack(side="right")
-        tk.Label(inner, text=desc, bg=inner.cget("bg"), fg=T["FG"], font=ui.font("body", 10), anchor="w", justify="left",
-                 wraplength=int(820 * self.sc)).pack(fill="x", padx=14, pady=(3, 0))
-        tk.Label(inner, text=clarity_line, bg=inner.cget("bg"), fg=T["MUTED"], font=ui.font("body", 9), anchor="w",
-                 justify="left", wraplength=int(820 * self.sc)).pack(fill="x", padx=14, pady=(1, 0))
-        tk.Label(inner, text=self._what_changes_text(key), bg=inner.cget("bg"), fg=T["ACCENT"] if sel else T["MUTED"],
-                 font=ui.font("body", 9), anchor="w", justify="left", wraplength=int(820 * self.sc)).pack(fill="x", padx=14, pady=(2, 10))
+        ui.autowrap(tk.Label(inner, text=desc, bg=inner.cget("bg"), fg=T["FG"], font=ui.font("body", 10), anchor="w",
+                             justify="left", wraplength=int(500 * self.sc)), pad=30).pack(fill="x", padx=14, pady=(4, 0))
+        ui.autowrap(tk.Label(inner, text=clarity_line, bg=inner.cget("bg"), fg=T["MUTED"], font=ui.font("body", 9),
+                             anchor="w", justify="left", wraplength=int(500 * self.sc)), pad=30).pack(fill="x", padx=14, pady=(3, 0))
+        ui.autowrap(tk.Label(inner, text=self._what_changes_text(key), bg=inner.cget("bg"),
+                             fg=T["ACCENT"] if sel else T["MUTED"], font=ui.font("body", 9), anchor="w", justify="left",
+                             wraplength=int(500 * self.sc)), pad=30).pack(fill="x", padx=14, pady=(3, 10))
         def click(_e=None):
             if self.selected_profile != key:
                 self.selected_profile = key
@@ -1631,13 +1638,17 @@ class App(tk.Tk):
         self.bk_tv.configure(yscrollcommand=vs.set)
         self.bk_tv.pack(side="left", fill="x", expand=True)
         vs.pack(side="right", fill="y")
+        names = {b["name"] for b in self.backups}
+        last_name = os.path.basename(last) if last else ""
+        if last_name not in names and self.backups:
+            last_name = self.backups[0]["name"]  # state указывает на другой файл — помечаем самый свежий из списка
         for i, b in enumerate(self.backups):
             st = b.get("stamp") or ""
             if len(st) == 15:
                 when = f"{st[0:4]}-{st[4:6]}-{st[6:8]} {st[9:11]}:{st[11:13]}:{st[13:15]}"
             else:
                 when = datetime.datetime.fromtimestamp(b["mtime"]).strftime("%Y-%m-%d %H:%M:%S")
-            state = ui.tr(lang, "bk_last") if last and os.path.basename(last) == b["name"] else ""
+            state = ui.tr(lang, "bk_last") if b["name"] == last_name else ""
             self.bk_tv.insert("", "end", iid=str(i), values=(when, f"{b['size'] / 1024:.1f} KB", b["name"], state))
         if self.backups:
             self.bk_tv.selection_set("0")
@@ -2100,20 +2111,48 @@ class App(tk.Tk):
         ok = self._close_game()
         self._progress_stop()
         if ok:
+            self._gpids = []
+            self._gpids_ready = False
             self._set_status(ui.tr(lang, "game_closed"), self.T["MUTED"])
             return True
         messagebox.showwarning(ui.tr(lang, "closing_game"), ui.tr(lang, "game_not_closed"), parent=self)
         return False
 
+    def _game_pids_async(self):
+        """Фоновый опрос tasklist: результат кладётся в _gpids_q, GUI не подвисает."""
+        if self._gpids_busy:
+            return
+        self._gpids_busy = True
+
+        def work():
+            try:
+                self._gpids_q.put((self._game_pids(), None))
+            except Exception as e:  # noqa: BLE001
+                self._gpids_q.put(([], str(e)))
+        threading.Thread(target=work, daemon=True).start()
+
     def _tick_game_status(self):
+        # опрос процессов игры идёт в фоне (tasklist на UI-потоке подвешивал окно каждые 3 с)
+        delay = 3000
+        if not self._gpids_ready:
+            self._game_pids_async()
+            delay = 350
+        try:
+            while True:
+                pids, _err = self._gpids_q.get_nowait()
+                self._gpids_busy = False
+                self._gpids = pids or []
+                self._gpids_ready = True
+        except queue.Empty:
+            pass
         try:
             self._refresh_chips()
             if hasattr(self, "lbl_home_warn") and self.lbl_home_warn.winfo_exists():
-                if self._game_pids():
+                if self._gpids:
                     self.lbl_home_warn.configure(text="⚠ " + ui.tr(self.lang, "game_warn"))
                 else:
                     self.lbl_home_warn.configure(text="")
-            if self.page == "home" and getattr(self, "home_status_lbls", None):
+            if self._gpids_ready and self.page == "home" and getattr(self, "home_status_lbls", None):
                 for key in ("profile", "cfg"):
                     lbl = self.home_status_lbls.get(key)
                     if lbl is not None and lbl.winfo_exists():
@@ -2122,9 +2161,9 @@ class App(tk.Tk):
         except tk.TclError:
             pass
         # автооверлей: игра запустилась — показать оверлей; вышла — спрятать (если включено в настройках)
-        if not self.selftest and bool(self.user.get("overlay_auto", True)):
+        if self._gpids_ready and not self.selftest and bool(self.user.get("overlay_auto", True)):
             try:
-                if self._game_pids():
+                if self._gpids:
                     if not self._auto_ovl_on:
                         o = self._ensure_overlay()
                         if not o.visible:
@@ -2142,7 +2181,7 @@ class App(tk.Tk):
         elif not bool(self.user.get("overlay_auto", True)) and self._auto_ovl_on:
             self._auto_ovl_on = False
         try:
-            self.after(3000, self._tick_game_status)
+            self.after(delay, self._tick_game_status)
         except tk.TclError:
             pass
 
@@ -2163,6 +2202,7 @@ class App(tk.Tk):
                 self.hw["game_exe"] = exe
         try:
             os.startfile(exe)
+            self._gpids_ready = False  # быстрее подхватить запуск: чипы и автооверлей обновятся через ~0.4 с
             self._set_status(ui.tr(self.lang, "bench_launch") + "…", self.T["ACCENT"])
         except OSError as e:
             messagebox.showerror(ui.tr(self.lang, "bench_launch"), str(e), parent=self)
@@ -2181,9 +2221,19 @@ class App(tk.Tk):
             return None
         diff = self._diff_pending()
         if not diff:
-            if interactive and not self.selftest:
-                messagebox.showinfo(ui.tr(lang, "btn_optimize"), ui.tr(lang, "applied_none"), parent=self)
             self._set_status(ui.tr(lang, "applied_none"), T["MUTED"])
+            if not self.selftest:
+                msg = ui.tr(lang, "applied_none")
+                exe = (self.hw or {}).get("game_exe") or core.GAME_EXE
+                running = self._game_pids()
+                if running:
+                    messagebox.showinfo(ui.tr(lang, "btn_optimize"), msg + "\n\n" + ui.tr(lang, "game_warn"), parent=self)
+                elif exe and os.path.exists(exe):
+                    if messagebox.askyesno(ui.tr(lang, "btn_optimize"),
+                                           msg + "\n\n" + ui.tr(lang, "applied_launch_q"), parent=self):
+                        self._launch_game()
+                else:
+                    messagebox.showinfo(ui.tr(lang, "btn_optimize"), msg, parent=self)
             return {"applied": [], "unchanged": True}
         changes = [(s["sec"], s["key"], new) for s, _, new in diff]
         eff = self._eff_profile()
@@ -2553,6 +2603,23 @@ class App(tk.Tk):
             self.at = keep_at
             self._invalidate_pages()
             log.append(f"pages={len(NAV)} built ok")
+            # ---- фоновый опрос процессов игры: UI-поток не блокируется tasklist
+            self._gpids_ready = False
+            self._tick_game_status()
+            for _ in range(60):
+                if self._gpids_ready:
+                    break
+                self.update()
+                time.sleep(0.05)
+            assert self._gpids_ready and isinstance(self._gpids, list), (self._gpids_ready, self._gpids)
+            log.append("game_pids_async=OK")
+            # ---- метка «последний» в списке бэкапов (даже если state указывает на другой файл)
+            bks_now = core.list_backups()
+            if bks_now:
+                self._show_page("backups", fade=False, force=True)
+                self.update()
+                assert self.bk_tv.set("0", "state") == ui.tr(self.lang, "bk_last"), self.bk_tv.set("0", "state")
+                log.append("backups_latest_marked=OK")
             # ---- отчёт о железе из GUI (без диалогов)
             hw_keep = self.hw
             self.hw = {"gpu": {"name": "AMD Radeon RX 580 2048SP", "vendor": "AMD", "vram_mb": 8192},
