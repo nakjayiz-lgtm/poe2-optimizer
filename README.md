@@ -9,7 +9,7 @@
 Auto-tuned profiles for your GPU · DirectX 12 / Vulkan picker · FSR sharpness ("no blur") · PresentMon benchmarks ·
 in-game overlay · byte-exact backups and rollback
 
-[![Download](https://img.shields.io/badge/⬇_DOWNLOAD-v4.1.0-d4af37?style=for-the-badge)](../../releases/latest)
+[![Download](https://img.shields.io/badge/⬇_DOWNLOAD-v4.2.0-d4af37?style=for-the-badge)](../../releases/latest)
 [![License](https://img.shields.io/badge/license-MIT-4c9be8?style=for-the-badge)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Windows_10_/_11_x64-0078D6?style=for-the-badge&logo=windows11&logoColor=white)](#installation)
 [![ToS-safe](https://img.shields.io/badge/ToS--safe-INI_+_OS_settings_only-2ea44f?style=for-the-badge)](#-safety-and-tos)
@@ -22,6 +22,10 @@ in-game overlay · byte-exact backups and rollback
 </div>
 
 ---
+
+> 🆕 **What's new in 4.2.0 — the "one click" flow.** Run `PoE2Optimizer.exe` → it detects your hardware and the game by itself →
+> click **Optimize** → the app asks *"Launch Path of Exile 2 now?"* → the game starts with the new settings, and the **overlay
+> appears automatically** while the game is running (and hides when it exits). No Python, no console, no manual steps.
 
 ## Why this exists
 
@@ -52,7 +56,7 @@ PoE 2 Optimizer does it properly:
 | 🖥 **Renderer picker** | **DirectX 12 / Vulkan / Auto (by benchmark) / Keep** — applied together with the profile. On the tested RX 580 Vulkan is faster: **60.2 vs 52.1 FPS**, GPU **15.6 vs 17.8 ms**. |
 | 📊 **Real benchmarks** | Intel PresentMon: average FPS, 1% low, worst frame, GPU frame time, CPU present time. History table + chart in `fps_results.md`, verified against the in-game F1 overlay. |
 | 🧪 **Pick-by-benchmark wizard** | Applies a candidate profile (with backup) → you measure 15 s in the camp → next profile → finally keeps the best average FPS (tie-break: 1% low). Resumable, resettable to the pre-wizard backup. |
-| 🪟 **In-game overlay** | Separate always-on-top window (not injected): FPS, frame time, 1% low, GPU ms, CPU present, game RAM, frame-time graph. `Ctrl+Alt+O` toggles the overlay, `Ctrl+Alt+M` hides/shows the window. |
+| 🪟 **In-game overlay + auto-overlay** | Separate always-on-top window (not injected): FPS, frame time, 1% low, GPU ms, CPU present, game RAM, frame-time graph. It **shows up by itself when the game starts** and hides on exit (toggle in *Settings*); `Ctrl+Alt+O` toggles it manually, `Ctrl+Alt+M` hides/shows the window. |
 | 🗂 **Parameters explained** | All 29 settings in plain language: group, current → proposed value, impact on GPU and on the picture, warnings ("image will get softer", "halos possible"). |
 | ↩️ **Backups & rollback** | Every apply creates `poe2opt-backup-YYYYMMDD-HHMMSS.ini` (byte-exact copy, SHA-256 before/after). Restore any backup from the Backups page or the CLI. |
 | 🧰 **Safe Windows tweaks** | Game Mode on, Game DVR off, background recording off, High Performance power plan. JSON backup before changes, one-click rollback. HAGS is left alone. |
@@ -72,7 +76,7 @@ PoE 2 Optimizer does it properly:
 | <img src="screenshots/gui_profiles_renderer_ru.png" width="440"> | <img src="screenshots/gui_params_ru.png" width="440"> |
 | **Benchmarks + pick-by-benchmark wizard** (step 1 measured: 60.2 FPS · 1% low 33.6 · GPU 15.6 ms) | **Backups & rollback**: every change, with change journal |
 | <img src="screenshots/gui_bench_autotune_ru.png" width="440"> | <img src="screenshots/gui_backups_ru.png" width="440"> |
-| **Settings**: language, theme, paths, hardware report, Windows tweaks | **Support the author** |
+| **Settings**: language, theme, sounds, **auto-overlay**, paths, hardware report, Windows tweaks | **Support the author** |
 | <img src="screenshots/gui_settings_ru.png" width="440"> | <img src="screenshots/gui_donate_ru.png" width="440"> |
 
 <sub>Other themes / language: <code>gui_home_en_steel.png</code> (above, English · Cold Steel), <code>gui_profiles_renderer_en_blood.png</code> (English · Blood Moon).</sub>
@@ -156,7 +160,7 @@ with the same average FPS (48.4 vs 48.9/48.0). Full internal resolution is kept;
   hardware report, clarity presets, field-for-field apply, **byte-exact rollback (SHA-256)**, PresentMon-missing handling, overlay demo FPS,
   7 pages built, hardware report from GUI, donate URL, 222 i18n keys.
 * **Clean-profile exe test**: the built `PoE2Optimizer.exe` run in an environment **without Python in PATH**, with its own `LOCALAPPDATA`
-  and a copied config → `--selftest` exit code 0, config copy unchanged, no console windows, window title *"PoE 2 Optimizer 4.1.0"*.
+  and a copied config → `--selftest` exit code 0, config copy unchanged, no console windows, window title *"PoE 2 Optimizer 4.2.0"*.
 * Full test report: [`src/TEST_REPORT.md`](src/TEST_REPORT.md).
 
 > **Honesty note.** These are real measurements from one machine. Other GPUs, CPUs and resolutions will give different absolute numbers —
@@ -166,13 +170,14 @@ with the same average FPS (48.4 vs 48.9/48.0). Full internal resolution is kept;
 
 ## 🚀 Installation
 
-1. **Download** the latest release: [`PoE2Optimizer-4.1.0-win64.zip`](../../releases/latest) (≈ 11.5 MB) — or the single `PoE2Optimizer.exe`.
+1. **Download** the latest release: [`PoE2Optimizer-4.2.0-win64.zip`](../../releases/latest) (≈ 11.5 MB) — or the single `PoE2Optimizer-4.2.0.exe`.
    The exe is **portable**: Python is not required, nothing is installed, no console window opens.
 2. **Close Path of Exile 2.** (The game reads its settings only at start and rewrites the config on exit.)
 3. **Run `PoE2Optimizer.exe`.** Windows SmartScreen may warn about an unsigned app: *More info → Run anyway*.
 4. **Home page** shows your hardware and a recommendation (profile + renderer) → click **Optimize**.
-   The config is backed up first; you can **Rollback** at any time.
-5. **Launch the game** — settings are applied. Optional: press `Ctrl+Alt+O` for the overlay, or run the pick-by-benchmark wizard.
+   The config is backed up first; you can **Rollback** at any time. Right after applying, the app asks **"Launch Path of Exile 2 now?"** — click **Yes**.
+5. **That's it** — the game starts with the applied settings and the **overlay appears automatically** over it (it hides when the game exits).
+   Optional: `Ctrl+Alt+O` toggles the overlay manually; the pick-by-benchmark wizard is on the *Benchmarks* page.
 
 **Where the app stores its data:** `%LOCALAPPDATA%\PoE2Optimizer` — backups (`poe2opt-backups\`), logs (`poe2opt_log.md`),
 settings (`user_settings.json`), wizard state (`autotune.json`), hardware report, Windows tweak backups.
@@ -303,7 +308,7 @@ Environment overrides for testing: `POE2OPT_CONFIG`, `POE2OPT_DATA_DIR`, `POE2OP
 python -m pip install pyinstaller
 cd src
 python selftest.py        # CLI + GUI selftest on a temporary copy of the config (the real config is untouched)
-python build.py           # -> dist/PoE2Optimizer.exe + dist/PoE2Optimizer-4.1.0-win64.zip
+python build.py           # -> dist/PoE2Optimizer.exe + dist/PoE2Optimizer-4.2.0-win64.zip
 python build.py --no-zip  # exe only
 ```
 

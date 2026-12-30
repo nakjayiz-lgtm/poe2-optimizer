@@ -157,6 +157,7 @@ class App(tk.Tk):
         # оверлей/клавиши
         self.live = None
         self.ovl = None
+        self._auto_ovl_on = False   # оверлей показан автоматически при старте игры
         self._hk = None
         self._hkq = queue.Queue()
         self._apply_q = queue.Queue()
@@ -1728,6 +1729,12 @@ class App(tk.Tk):
         core.save_user_settings(self.user)
         self._refresh_current()
 
+    def _toggle_overlay_auto(self):
+        """Автооверлей: сам показывается при старте игры и прячется при выходе."""
+        self.user["overlay_auto"] = not bool(self.user.get("overlay_auto", True))
+        core.save_user_settings(self.user)
+        self._refresh_current()
+
     def _pick_game_exe(self):
         cur = (self.hw or {}).get("game_exe") or ""
         init = os.path.dirname(cur) if cur else os.path.expanduser("~")
@@ -1922,6 +1929,15 @@ class App(tk.Tk):
         tk.Label(r, text=ui.tr(lang, "set_sound"), bg=T["PANEL"], fg=T["FG"], font=ui.font("body", 10), width=28, anchor="w").pack(side="left")
         ui.OrnateButton(r, ui.tr(lang, "on") if sound_on else ui.tr(lang, "off"), self._toggle_sound,
                         kind="primary" if sound_on else "secondary", width=90, height=34).pack(side="left")
+        r = tk.Frame(c, bg=T["PANEL"])
+        r.pack(fill="x", padx=14, pady=(0, 10))
+        ova = bool(self.user.get("overlay_auto", True))
+        tk.Label(r, text=ui.tr(lang, "set_overlay_auto"), bg=T["PANEL"], fg=T["FG"], font=ui.font("body", 10), width=28,
+                 anchor="w").pack(side="left")
+        ui.OrnateButton(r, ui.tr(lang, "on") if ova else ui.tr(lang, "off"), self._toggle_overlay_auto,
+                        kind="primary" if ova else "secondary", width=90, height=34).pack(side="left")
+        tk.Label(r, text=ui.tr(lang, "set_overlay_auto_hint"), bg=T["PANEL"], fg=T["MUTED"], font=ui.font("body", 9),
+                 anchor="w").pack(side="left", padx=10)
         # ---- Пути
         o, c = ui.card(p, T)
         o.pack(fill="x", pady=(0, 8))
@@ -2105,6 +2121,26 @@ class App(tk.Tk):
                         lbl.configure(text=txt, fg=color)
         except tk.TclError:
             pass
+        # автооверлей: игра запустилась — показать оверлей; вышла — спрятать (если включено в настройках)
+        if not self.selftest and bool(self.user.get("overlay_auto", True)):
+            try:
+                if self._game_pids():
+                    if not self._auto_ovl_on:
+                        o = self._ensure_overlay()
+                        if not o.visible:
+                            o.show()
+                            o.lift()
+                        self._auto_ovl_on = True
+                        self._set_status(ui.tr(self.lang, "overlay_auto_on"), self.T["GOOD"])
+                elif self._auto_ovl_on:
+                    self._auto_ovl_on = False
+                    if self.ovl is not None and self.ovl.visible:
+                        self.ovl.hide()
+                        self._set_status(ui.tr(self.lang, "overlay_off"), self.T["MUTED"])
+            except Exception as e:  # noqa: BLE001
+                self._log_overlay_error("auto", e)
+        elif not bool(self.user.get("overlay_auto", True)) and self._auto_ovl_on:
+            self._auto_ovl_on = False
         try:
             self.after(3000, self._tick_game_status)
         except tk.TclError:
@@ -2192,15 +2228,29 @@ class App(tk.Tk):
                 messagebox.showerror(ui.tr(lang, "btn_optimize"), ui.tr(lang, "apply_error", err=err or "?"), parent=self)
         elif res.get("unchanged"):
             self._set_status(ui.tr(lang, "applied_none"), self.T["MUTED"])
+            if not self.selftest:
+                exe = (self.hw or {}).get("game_exe") or core.GAME_EXE
+                if exe and os.path.exists(exe) and not self._game_pids():
+                    if messagebox.askyesno(ui.tr(lang, "btn_optimize"),
+                                           ui.tr(lang, "applied_none") + "\n\n" + ui.tr(lang, "applied_launch_q"),
+                                           parent=self):
+                        self._launch_game()
         else:
             n = len(res["applied"])
             self._sound("ok")
             self._set_status(ui.tr(lang, "applied_ok", n=n, backup=os.path.basename(res["backup"] or "")), self.T["GOOD"])
             if not self.selftest:
                 msg = ui.tr(lang, "applied_ok", n=n, backup=res["backup"])
+                exe = (self.hw or {}).get("game_exe") or core.GAME_EXE
                 if self._game_pids():
                     msg += "\n\n" + ui.tr(lang, "game_warn")
-                messagebox.showinfo(ui.tr(lang, "btn_optimize"), msg, parent=self)
+                    messagebox.showinfo(ui.tr(lang, "btn_optimize"), msg, parent=self)
+                elif exe and os.path.exists(exe):
+                    if messagebox.askyesno(ui.tr(lang, "btn_optimize"), msg + "\n\n" + ui.tr(lang, "applied_launch_q"),
+                                           parent=self):
+                        self._launch_game()
+                else:
+                    messagebox.showinfo(ui.tr(lang, "btn_optimize"), msg, parent=self)
         self._reload_everything()
 
     def _do_rollback(self):
