@@ -36,6 +36,7 @@ import time
 from collections import deque
 
 import tkinter as tk
+import tkinter.font as tkfont
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 if SCRIPT_DIR not in sys.path:
@@ -324,79 +325,178 @@ class LiveStats(threading.Thread):
 class OverlayWindow(tk.Toplevel):
     """Компактное окно поверх игры: FPS/кадр/1% low/GPU/CPU/RAM + график + кнопки."""
 
-    W, H = 386, 196
+    W, H = 386, 212
+    BASE_W, BASE_H = 386, 212
+    BASE_ALPHA = 0.93
     PRESET_SHORT = {"performance": "Производительность", "balanced": "Баланс", "quality": "Качество"}
+    HINT_NORMAL = "Ctrl+Alt+M — скрыть окно · Ctrl+колесо — прозрачность · Shift+колесо — размер"
+    HINT_FIRST = "Перетащите мышью куда удобно · Ctrl+Alt+O — скрыть/показать"
 
-    def __init__(self, master, live, on_open_menu=None, on_close=None):
+    def __init__(self, master, live, on_open_menu=None, on_close=None, saved=None, on_save=None):
         super().__init__(master)
         self.live = live
         self.on_open_menu = on_open_menu
         self.on_close = on_close
+        self.on_save = on_save
+        saved = saved if isinstance(saved, dict) else {}
+        self.scale = self._clamp_scale(saved.get("ovl_scale", 1.0))
+        self.alpha = self._clamp_alpha(saved.get("ovl_alpha", self.BASE_ALPHA))
+        self.W, self.H = int(self.BASE_W * self.scale), int(self.BASE_H * self.scale)
+        self._hint_done = bool(saved.get("ovl_hint_shown", False))
+        self._hint_job = None
         self.withdraw()
         self.overrideredirect(True)
         self.attributes("-topmost", True)
         try:
-            self.attributes("-alpha", 0.93)
+            self.attributes("-alpha", self.alpha)
         except tk.TclError:
             pass
         self.configure(bg=BG, highlightthickness=1, highlightbackground=ACCENT)
-        # по умолчанию — левый верхний угол: F1-оверлей игры показывает статистику справа
-        self.geometry(f"{self.W}x{self.H}+30+40")
+        # позиция запоминается между запусками; по умолчанию — левый верхний угол (F1-панель игры справа)
+        self._pos = self._restore_pos(saved.get("ovl_pos"))
+        self.geometry(f"{self.W}x{self.H}+{self._pos[0]}+{self._pos[1]}")
         self._job = None
         self._preset_name = None
         self._preset_ts = 0.0
         self._drag = None
+        self._make_fonts()
         self._build()
+
+    # ---------------- память положения/прозрачности/масштаба
+    @staticmethod
+    def _clamp_scale(v):
+        try:
+            v = float(v)
+        except (TypeError, ValueError):
+            v = 1.0
+        return max(0.8, min(1.6, round(v, 2)))
+
+    @classmethod
+    def _clamp_alpha(cls, v):
+        try:
+            v = float(v)
+        except (TypeError, ValueError):
+            v = cls.BASE_ALPHA
+        return max(0.4, min(1.0, round(v, 2)))
+
+    def _restore_pos(self, pos):
+        x, y = 30, 40
+        try:
+            if isinstance(pos, (list, tuple)) and len(pos) == 2:
+                x, y = int(pos[0]), int(pos[1])
+        except (TypeError, ValueError):
+            x, y = 30, 40
+        # не даём окну уехать за пределы экрана (например, после смены монитора)
+        sw, sh = self.winfo_screenwidth(), self.winfo_screenheight()
+        x = max(-self.W + 90, min(x, sw - 90))
+        y = max(0, min(y, sh - 70))
+        return [x, y]
+
+    def _save_state(self):
+        if self.on_save is None:
+            return
+        try:
+            self.on_save({"ovl_pos": [int(self._pos[0]), int(self._pos[1])], "ovl_alpha": self.alpha,
+                          "ovl_scale": self.scale, "ovl_hint_shown": bool(self._hint_done)})
+        except Exception:  # noqa: BLE001
+            pass
+
+    def _make_fonts(self):
+        s = self.scale
+        self.f_b = tkfont.Font(root=self, family="Georgia", size=max(7, int(round(10 * s))), weight="bold")
+        self.f_s = tkfont.Font(root=self, family="Segoe UI", size=max(6, int(round(8 * s))))
+        self.f_big = tkfont.Font(root=self, family="Segoe UI", size=max(14, int(round(26 * s))), weight="bold")
+        self.f_mono = tkfont.Font(root=self, family="Consolas", size=max(7, int(round(9 * s))))
+
+    def _wheel_alpha(self, e):
+        delta = 0.05 if getattr(e, "delta", 0) > 0 else -0.05
+        self.alpha = self._clamp_alpha(self.alpha + delta)
+        try:
+            self.attributes("-alpha", self.alpha)
+        except tk.TclError:
+            pass
+        self._save_state()
+        return "break"
+
+    def _wheel_scale(self, e):
+        step = 0.1 if getattr(e, "delta", 0) > 0 else -0.1
+        self._set_scale(self.scale + step)
+        return "break"
+
+    def _set_scale(self, sc):
+        sc = self._clamp_scale(sc)
+        if abs(sc - self.scale) < 0.005:
+            return
+        self.scale = sc
+        self.W, self.H = int(self.BASE_W * sc), int(self.BASE_H * sc)
+        for w in self.winfo_children():
+            w.destroy()
+        self._make_fonts()
+        self._build()
+        self.geometry(f"{self.W}x{self.H}+{self._pos[0]}+{self._pos[1]}")
+        self._render()
+        self._save_state()
 
     # ---------------- построение
     def _build(self):
-        pad = 8
-        head = tk.Frame(self, bg=PANEL, height=22)
+        s = self.scale
+        pad = max(6, int(round(8 * s)))
+        head = tk.Frame(self, bg=PANEL, height=int(round(22 * s)))
         head.pack(fill="x", side="top")
         head.pack_propagate(False)
-        tk.Label(head, text="PoE 2 Optimizer", bg=PANEL, fg=ACCENT, font=FONT_B).pack(side="left", padx=(pad, 6))
-        tk.Label(head, text="перетащить мышью", bg=PANEL, fg=MUTED, font=FONT_S).pack(side="left")
-        tk.Label(head, text="Ctrl+Alt+O — скрыть", bg=PANEL, fg=MUTED, font=FONT_S).pack(side="right", padx=(4, pad))
+        tk.Label(head, text="PoE 2 Optimizer", bg=PANEL, fg=ACCENT, font=self.f_b).pack(side="left", padx=(pad, 6))
+        tk.Label(head, text="перетащить мышью", bg=PANEL, fg=MUTED, font=self.f_s).pack(side="left")
+        tk.Label(head, text="Ctrl+Alt+O — скрыть", bg=PANEL, fg=MUTED, font=self.f_s).pack(side="right", padx=(4, pad))
 
         body = tk.Frame(self, bg=BG)
         body.pack(fill="x", padx=pad, pady=(6, 0))
         left = tk.Frame(body, bg=BG)
         left.pack(side="left", anchor="nw")
-        self.lbl_fps = tk.Label(left, text="—", bg=BG, fg=FG, font=FONT_BIG, width=4, anchor="w")
+        self.lbl_fps = tk.Label(left, text="—", bg=BG, fg=FG, font=self.f_big, width=4, anchor="w")
         self.lbl_fps.pack(side="left", anchor="n")
         col = tk.Frame(left, bg=BG)
         col.pack(side="left", anchor="n", padx=(0, 4), pady=(4, 0))
-        tk.Label(col, text="FPS", bg=BG, fg=MUTED, font=FONT_B).pack(anchor="w")
-        self.lbl_frame = tk.Label(col, text="", bg=BG, fg=FG, font=FONT_S, anchor="w", justify="left")
+        tk.Label(col, text="FPS", bg=BG, fg=MUTED, font=self.f_b).pack(anchor="w")
+        self.lbl_frame = tk.Label(col, text="", bg=BG, fg=FG, font=self.f_s, anchor="w", justify="left")
         self.lbl_frame.pack(anchor="w")
-        self.lbl_low = tk.Label(col, text="", bg=BG, fg=MUTED, font=FONT_S, anchor="w", justify="left")
+        self.lbl_low = tk.Label(col, text="", bg=BG, fg=MUTED, font=self.f_s, anchor="w", justify="left")
         self.lbl_low.pack(anchor="w")
 
-        self.canvas = tk.Canvas(body, width=172, height=62, bg=GRAPH_BG, highlightthickness=0, bd=0)
+        self.canvas = tk.Canvas(body, width=int(round(172 * s)), height=int(round(62 * s)), bg=GRAPH_BG,
+                                highlightthickness=0, bd=0)
         self.canvas.pack(side="right", anchor="ne")
 
-        self.lbl_info = tk.Label(self, text="", bg=BG, fg=FG, font=FONT_MONO, anchor="w", justify="left")
+        self.lbl_info = tk.Label(self, text="", bg=BG, fg=FG, font=self.f_mono, anchor="w", justify="left")
         self.lbl_info.pack(fill="x", padx=pad, pady=(4, 0))
-        self.lbl_status = tk.Label(self, text="", bg=BG, fg=MUTED, font=FONT_S, anchor="w", justify="left")
+        self.lbl_status = tk.Label(self, text="", bg=BG, fg=MUTED, font=self.f_s, anchor="w", justify="left")
         self.lbl_status.pack(fill="x", padx=pad, pady=(1, 0))
 
         foot = tk.Frame(self, bg=BG)
         foot.pack(fill="x", padx=pad, pady=(4, 0))
-        self.lbl_preset = tk.Label(foot, text="", bg=BG, fg=ACCENT, font=FONT_S, anchor="w")
+        self.lbl_preset = tk.Label(foot, text="", bg=BG, fg=ACCENT, font=self.f_s, anchor="w")
         self.lbl_preset.pack(side="left")
         btn = dict(bg=PANEL2, fg=FG, activebackground=LINE, activeforeground=FG, relief="flat", bd=0,
-                   font=FONT_S, padx=8, pady=3, cursor="hand2", highlightthickness=0)
+                   font=self.f_s, padx=8, pady=3, cursor="hand2", highlightthickness=0)
         tk.Button(foot, text="Скрыть", command=self._hide_click, **btn).pack(side="right", padx=(4, 0))
         tk.Button(foot, text="Меню", command=self._menu_click, **btn).pack(side="right")
 
-        tk.Label(self, text="Ctrl+Alt+M — окно мода · F1 — статистика игры",
-                 bg=BG, fg=MUTED, font=FONT_S, anchor="w").pack(fill="x", padx=pad)
+        self.lbl_hint = tk.Label(self, text=self.HINT_NORMAL, bg=BG, fg=MUTED, font=self.f_s, anchor="w",
+                                 justify="left", wraplength=max(100, self.W - 2 * pad - 4))
+        self.lbl_hint.pack(fill="x", padx=pad)
 
-        # перетаскивание за любое место окна
+        # перетаскивание за любое место окна (и запоминание позиции после отпускания)
         for w in (self, head, body, left, col, self.lbl_fps, self.lbl_info, self.lbl_status,
-                  self.lbl_preset, self.canvas):
+                  self.lbl_preset, self.canvas, self.lbl_hint, self.lbl_frame, self.lbl_low):
             w.bind("<ButtonPress-1>", self._drag_start, add="+")
             w.bind("<B1-Motion>", self._drag_move, add="+")
+            w.bind("<ButtonRelease-1>", self._drag_end, add="+")
+        self._bind_wheel(self)
+
+    def _bind_wheel(self, w):
+        w.bind("<Control-MouseWheel>", self._wheel_alpha, add="+")
+        w.bind("<Shift-MouseWheel>", self._wheel_scale, add="+")
+        for ch in w.winfo_children():
+            self._bind_wheel(ch)
 
     def _drag_start(self, e):
         self._drag = (e.x_root - self.winfo_x(), e.y_root - self.winfo_y())
@@ -405,7 +505,12 @@ class OverlayWindow(tk.Toplevel):
         if self._drag:
             x = e.x_root - self._drag[0]
             y = e.y_root - self._drag[1]
+            self._pos = [x, y]
             self.geometry(f"+{x}+{y}")
+
+    def _drag_end(self, e=None):
+        self._drag = None
+        self._save_state()
 
     def _hide_click(self):
         self.hide()
@@ -431,9 +536,29 @@ class OverlayWindow(tk.Toplevel):
             self.attributes("-topmost", True)
         except tk.TclError:
             pass
+        if not self._hint_done:
+            self._show_first_hint()
         self._render()
         if self._job is None:
             self._job = self.after(300, self._tick)
+
+    def _show_first_hint(self):
+        """Подсказка при самом первом показе оверлея (один раз, флаг ovl_hint_shown)."""
+        self._hint_done = True
+        try:
+            self.lbl_hint.configure(text=self.HINT_FIRST, fg=ACCENT)
+        except (tk.TclError, AttributeError):
+            pass
+        self._hint_job = self.after(12000, self._end_first_hint)
+        self._save_state()
+
+    def _end_first_hint(self):
+        self._hint_job = None
+        try:
+            if self.winfo_exists():
+                self.lbl_hint.configure(text=self.HINT_NORMAL, fg=MUTED)
+        except (tk.TclError, AttributeError):
+            pass
 
     def hide(self):
         if self._job is not None:
@@ -562,7 +687,7 @@ class OverlayWindow(tk.Toplevel):
         w, h = int(c["width"]), int(c["height"])
         c.create_line(0, h - 1, w, h - 1, fill="#2a2219")
         if len(hist) < 2:
-            c.create_text(w // 2, h // 2, text="график кадра", fill="#5a4d3a", font=FONT_S)
+            c.create_text(w // 2, h // 2, text="график кадра", fill="#5a4d3a", font=self.f_s)
             return
         vals = [m for pair in hist for m in pair]
         ymax = max(40.0, max(vals) * 1.25)

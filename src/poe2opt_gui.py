@@ -9,6 +9,7 @@
 """
 import csv
 import datetime
+import json
 import os
 import queue
 import re
@@ -50,6 +51,8 @@ NAV = [
     ("home", "nav_home"), ("profiles", "nav_profiles"), ("params", "nav_params"),
     ("bench", "nav_bench"), ("backups", "nav_backups"), ("settings", "nav_settings"), ("donate", "nav_donate"),
 ]
+# «Простой режим» для новичков: эти вкладки прячутся из меню (остаются Главная, Профили, Бэкапы, Настройки, Донат)
+SIMPLE_HIDDEN = ("params", "bench")
 
 
 def _decode(b):
@@ -290,6 +293,8 @@ class App(tk.Tk):
         tk.Frame(side, bg=T["LINE"], height=1).pack(fill="x", padx=12, pady=(0, 8))
         self.nav_buttons = {}
         for key, sk in NAV:
+            if key in SIMPLE_HIDDEN and self._simple_mode():
+                continue
             nb = ui.NavButton(side, ui.tr(self.lang, sk), lambda k=key: self._show_page(k), T)
             nb.pack(fill="x", padx=0, pady=1)
             self.nav_buttons[key] = nb
@@ -538,8 +543,18 @@ class App(tk.Tk):
         if self.page:
             self._show_page(self.page, fade=False, force=True)
 
+    def _simple_mode(self):
+        """Простой режим для новичков: «Параметры» и «Замеры» скрыты (флаг simple_mode в user_settings)."""
+        return bool(self.user.get("simple_mode", False))
+
+    def _toggle_simple(self):
+        self.user["simple_mode"] = not self._simple_mode()
+        core.save_user_settings(self.user)
+        self._rebuild_ui()
+        self._sound("click")
+
     def _show_page(self, name, fade=True, force=False):
-        if name not in dict(NAV):
+        if name not in dict(NAV) or (self.nav_buttons and name not in self.nav_buttons):
             name = "home"
         if self.page == name and not force and name in self.pages:
             return
@@ -757,8 +772,9 @@ class App(tk.Tk):
         bw = int(260 * self.sc)
         ui.OrnateButton(qa_in, "◈  " + ui.tr(lang, "btn_open_overlay"), self.toggle_overlay, kind="secondary",
                         width=bw, height=40).pack(pady=4)
-        ui.OrnateButton(qa_in, ui.tr(lang, "btn_tests"), lambda: self._show_page("bench"), kind="secondary",
-                        width=bw, height=40).pack(pady=4)
+        if not self._simple_mode():
+            ui.OrnateButton(qa_in, ui.tr(lang, "btn_tests"), lambda: self._show_page("bench"), kind="secondary",
+                            width=bw, height=40).pack(pady=4)
         ui.OrnateButton(qa_in, ui.tr(lang, "bench_launch"), self._launch_game, kind="secondary",
                         width=bw, height=40).pack(pady=4)
         ui.OrnateButton(qa_in, ui.tr(lang, "nav_backups"), lambda: self._show_page("backups"), kind="ghost",
@@ -1998,6 +2014,15 @@ class App(tk.Tk):
                         kind="primary" if ova else "secondary", width=90, height=34).pack(side="left")
         tk.Label(r, text=ui.tr(lang, "set_overlay_auto_hint"), bg=T["PANEL"], fg=T["MUTED"], font=ui.font("body", 9),
                  anchor="w").pack(side="left", padx=10)
+        r = tk.Frame(c, bg=T["PANEL"])
+        r.pack(fill="x", padx=14, pady=(0, 10))
+        smp = self._simple_mode()
+        tk.Label(r, text=ui.tr(lang, "set_simple"), bg=T["PANEL"], fg=T["FG"], font=ui.font("body", 10), width=28,
+                 anchor="w").pack(side="left")
+        ui.OrnateButton(r, ui.tr(lang, "on") if smp else ui.tr(lang, "off"), self._toggle_simple,
+                        kind="primary" if smp else "secondary", width=90, height=34).pack(side="left")
+        tk.Label(r, text=ui.tr(lang, "set_simple_hint"), bg=T["PANEL"], fg=T["MUTED"], font=ui.font("body", 9),
+                 anchor="w").pack(side="left", padx=10)
         # ---- Пути
         o, c = ui.card(p, T)
         o.pack(fill="x", pady=(0, 8))
@@ -2447,8 +2472,14 @@ class App(tk.Tk):
                 self.live.start()
         if self.ovl is None:
             self.ovl = ovl.OverlayWindow(self, self.live, on_open_menu=self._show_main,
-                                         on_close=lambda: self._set_status(ui.tr(self.lang, "overlay_off"), self.T["MUTED"]))
+                                         on_close=lambda: self._set_status(ui.tr(self.lang, "overlay_off"), self.T["MUTED"]),
+                                         saved=self.user, on_save=self._save_overlay_state)
         return self.ovl
+
+    def _save_overlay_state(self, st):
+        """Позиция/прозрачность/масштаб оверлея и флаг подсказки — в user_settings.json."""
+        self.user.update(st)
+        core.save_user_settings(self.user)
 
     def toggle_overlay(self):
         o = self._ensure_overlay()
@@ -2645,6 +2676,28 @@ class App(tk.Tk):
             assert hk_names == ["overlay", "window"]
             self.ovl.hide()
             log.append(f"overlay_demo_fps={fps_txt} hotkeys={','.join(hk_names)} ok")
+            # ---- оверлей: подсказка один раз, память позиции/прозрачности/масштаба между запусками
+            ov = self.ovl
+            assert self.user.get("ovl_hint_shown") is True, "hint flag not saved on first show"
+            assert ov.lbl_hint.cget("text") == ov.HINT_FIRST, ov.lbl_hint.cget("text")
+            ev = lambda d: type("E", (), {"delta": d})()
+            a0 = ov.alpha
+            ov._wheel_alpha(ev(-120))
+            assert abs(self.user.get("ovl_alpha", 0) - (a0 - 0.05)) < 1e-6, self.user.get("ovl_alpha")
+            ov._pos = [140, 90]
+            ov._save_state()
+            assert self.user.get("ovl_pos") == [140, 90], self.user.get("ovl_pos")
+            ov._set_scale(1.1)
+            assert abs(self.user.get("ovl_scale", 0) - 1.1) < 1e-6 and (ov.W, ov.H) == (int(ov.BASE_W * 1.1), int(ov.BASE_H * 1.1)), \
+                (self.user.get("ovl_scale"), ov.W, ov.H)
+            ov._set_scale(1.0)
+            self.ovl.destroy()
+            self.ovl = None
+            o2 = self._ensure_overlay()   # «новый запуск»: состояние читается из user_settings
+            assert o2._pos == [140, 90] and abs(o2.alpha - (a0 - 0.05)) < 1e-6 and o2._hint_done, (o2._pos, o2.alpha, o2._hint_done)
+            assert o2.scale == 1.0 and o2.lbl_hint.cget("text") == o2.HINT_NORMAL, o2.scale
+            o2.hide()
+            log.append(f"overlay_memory=OK pos={o2._pos} alpha={o2.alpha} scale={o2.scale}")
             # ---- все страницы строятся без ошибок (в т.ч. «Замеры» с активным мастером подбора)
             keep_at = self.at
             self.at = atmod.AutoTune.new(cm, seconds=10)
@@ -2665,6 +2718,30 @@ class App(tk.Tk):
                     assert fr is not None and fr.winfo_exists() and fr.winfo_manager() == "pack", key
                     assert fr.winfo_children(), key
             log.append("nav_roundtrip=OK")
+            # ---- «Простой режим»: в меню 5 пунктов, «Параметры» и «Замеры» скрыты и ведут на главную
+            keep_simple = bool(self.user.get("simple_mode", False))
+            self.user["simple_mode"] = True
+            self._rebuild_ui()
+            self.update()
+            vis = list(self.nav_buttons.keys())
+            assert vis == [k for k, _ in NAV if k not in SIMPLE_HIDDEN], vis
+            self._show_page("params", fade=False)
+            assert self.page == "home", self.page
+            self._show_page("bench", fade=False)
+            assert self.page == "home", self.page
+            for key in vis:
+                self._show_page(key, fade=False)
+                self.update()
+                fr = self.pages.get(key)
+                assert fr is not None and fr.winfo_exists() and fr.winfo_manager() == "pack" and fr.winfo_children(), key
+            assert self.nav_buttons["home"].winfo_exists()
+            self.user["simple_mode"] = keep_simple
+            self._rebuild_ui()
+            self.update()
+            assert list(self.nav_buttons.keys()) == [k for k, _ in NAV], list(self.nav_buttons.keys())
+            self._show_page("home", fade=False)
+            self.update()
+            log.append(f"simple_mode=OK nav={len(vis)}/{len(NAV)}")
             # ---- фоновый опрос процессов игры: UI-поток не блокируется tasklist
             self._gpids_ready = False
             self._tick_game_status()
@@ -2773,6 +2850,26 @@ def _main():
         if a == "--demo-overlay":
             demo = True
         i += 1
+    if "--navspots" in args:
+        # служебный режим для автотеста exe: отдать координаты кнопок меню (относительно окна) в JSON-файл
+        app = App(page="home", lang=lang, theme=theme)
+        try:
+            app.attributes("-alpha", 0.0)
+            app.update()
+            ox, oy = app.winfo_rootx(), app.winfo_rooty()
+            spots = []
+            for k, nb in app.nav_buttons.items():
+                spots.append([k, nb.winfo_rootx() - ox + nb.winfo_width() // 2,
+                              nb.winfo_rooty() - oy + nb.winfo_height() // 2])
+            out = {"w": app.winfo_width(), "h": app.winfo_height(), "sc": app.sc, "spots": spots,
+                   "title": app.title()}
+            dest = os.environ.get("POE2OPT_NAVSPOTS") or os.path.join(core.DATA_DIR, "navspots.json")
+            os.makedirs(os.path.dirname(dest), exist_ok=True)
+            with open(dest, "w", encoding="utf-8") as fh:
+                json.dump(out, fh, ensure_ascii=False)
+        finally:
+            app.destroy()
+        return 0
     os.environ.setdefault("POE2OPT_TWEAK_BACKUP_DIR", os.path.join(core.DATA_DIR, "tweaks-backups"))
     os.environ.setdefault("POE2OPT_TWEAK_STATE", os.path.join(core.DATA_DIR, "tweaks_state.json"))
     os.environ.setdefault("POE2OPT_TWEAK_LOG", os.path.join(core.DATA_DIR, "windows_tweaks_log.md"))
