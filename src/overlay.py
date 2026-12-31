@@ -56,6 +56,7 @@ LINE = "#4a3b22"
 FG = "#e8dcc2"
 MUTED = "#a3957c"
 ACCENT = "#c8a24a"
+ACCENT_HI = "#e6c56a"
 ACCENT_DARK = "#15120e"
 GOOD = "#8fb86a"
 WARN = "#d6953c"
@@ -80,10 +81,63 @@ WM_HOTKEY = 0x0312
 WM_QUIT = 0x0012
 
 # (имя, модификаторы, VK, подпись, что делает)
-HOTKEY_DEFS = [
-    ("overlay", MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, 0x4F, "Ctrl+Alt+O", "показать/скрыть оверлей"),
-    ("window", MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, 0x4D, "Ctrl+Alt+M", "свернуть/показать окно мода"),
-]
+# Две комбинации настраиваются в «Настройках» (задача 3), остальные — фиксированные.
+OVL_HOTKEY_OPTS = ("Ctrl+Alt+O", "Ctrl+Alt+H", "Ctrl+Alt+F12", "Ctrl+Alt+F11")
+WIN_HOTKEY_OPTS = ("Ctrl+Alt+M", "Ctrl+Alt+W", "Ctrl+Alt+F10", "Ctrl+Alt+F9")
+
+
+def _combo_vk(combo):
+    """'Ctrl+Alt+F12' -> (флаги модификаторов, VK-код клавиши)."""
+    parts = [p.strip().lower() for p in str(combo).split("+") if p.strip()]
+    mods, key = 0, (parts[-1] if parts else "")
+    for p in parts[:-1]:
+        if p in ("ctrl", "control"):
+            mods |= MOD_CONTROL
+        elif p == "alt":
+            mods |= MOD_ALT
+        elif p == "shift":
+            mods |= MOD_SHIFT
+        elif p in ("win", "super"):
+            mods |= MOD_WIN
+    vk = 0
+    if key.startswith("f") and key[1:].isdigit() and 1 <= int(key[1:]) <= 24:
+        vk = 0x70 + int(key[1:]) - 1
+    elif len(key) == 1:
+        vk = ord(key.upper())
+    return mods, vk
+
+
+def build_hotkey_defs(ovl_hotkey=None, window_hotkey=None):
+    """Список горячих клавиш с учётом выбранных пользователем комбинаций."""
+    ovk_combo = ovl_hotkey if ovl_hotkey in OVL_HOTKEY_OPTS else OVL_HOTKEY_OPTS[0]
+    win_combo = window_hotkey if window_hotkey in WIN_HOTKEY_OPTS else WIN_HOTKEY_OPTS[0]
+    om, ovk = _combo_vk(ovk_combo)
+    wm, wvk = _combo_vk(win_combo)
+    ac = MOD_CONTROL | MOD_ALT | MOD_NOREPEAT
+    return [
+        ("overlay", om | MOD_NOREPEAT, ovk, ovk_combo, "показать/скрыть оверлей"),
+        ("window", wm | MOD_NOREPEAT, wvk, win_combo, "свернуть/показать окно мода"),
+        ("ovl_alpha_dn", ac, 0x39, "Ctrl+Alt+9", "менее прозрачный оверлей"),
+        ("ovl_alpha_up", ac, 0x30, "Ctrl+Alt+0", "более прозрачный оверлей"),
+        ("ovl_scale_dn", ac, 0x38, "Ctrl+Alt+8", "мельче оверлей"),
+        ("ovl_scale_up", ac, 0x37, "Ctrl+Alt+7", "крупнее оверлей"),
+        ("ovl_layout", ac, 0x4C, "Ctrl+Alt+L", "раскладка оверлея"),
+        ("ovl_compact", ac, 0x43, "Ctrl+Alt+C", "компактный оверлей"),
+        ("ovl_pause", ac, 0x20, "Ctrl+Alt+Space", "пауза графика"),
+        ("ovl_monitor", ac, 0x4E, "Ctrl+Alt+N", "другой монитор"),
+        ("ovl_snap", ac, 0x47, "Ctrl+Alt+G", "привязка к краю экрана"),
+    ]
+
+
+HOTKEY_DEFS = build_hotkey_defs()
+
+
+def hotkey_text(name, defs=None):
+    """Подпись комбинации для подсказок ('Ctrl+Alt+O')."""
+    for d in (defs or HOTKEY_DEFS):
+        if d[0] == name:
+            return d[3]
+    return ""
 
 
 class HotkeyManager(threading.Thread):
@@ -251,7 +305,8 @@ class LiveStats(threading.Thread):
         self._pm = find_presentmon()
         while not self._stop.is_set():
             if self.auto_demo:
-                self.step_demo()
+                if not self._pause.is_set():
+                    self.step_demo()
                 self._stop.wait(0.4)
                 continue
             pid = game_pid(self.proc)
@@ -341,7 +396,21 @@ class OverlayWindow(tk.Toplevel):
         saved = saved if isinstance(saved, dict) else {}
         self.scale = self._clamp_scale(saved.get("ovl_scale", 1.0))
         self.alpha = self._clamp_alpha(saved.get("ovl_alpha", self.BASE_ALPHA))
-        self.W, self.H = int(self.BASE_W * self.scale), int(self.BASE_H * self.scale)
+        # режимы оверлея (задачи 4–13)
+        self.compact = bool(saved.get("ovl_compact", False))
+        lay = saved.get("ovl_layout", "full")
+        self.layout = lay if lay in ("min", "full", "graph") else "full"
+        self.monitor = saved.get("ovl_monitor", "primary")
+        if self.monitor not in ("primary", "second"):
+            self.monitor = "primary"
+        self.warn_fps = self._num(saved.get("warn_below_fps", 0), 0.0)
+        self.sound_on = bool(saved.get("sound", True))
+        self.paused = False
+        self._sess = None
+        self._sess_pid = None
+        self._sess_upd = 0.0
+        self._beep_ts = 0.0
+        self.W, self.H = int(self.BASE_W * self.scale), int(self._base_h() * self.scale)
         self._hint_done = bool(saved.get("ovl_hint_shown", False))
         self._hint_job = None
         self.withdraw()
@@ -379,6 +448,23 @@ class OverlayWindow(tk.Toplevel):
             v = cls.BASE_ALPHA
         return max(0.4, min(1.0, round(v, 2)))
 
+    @staticmethod
+    def _num(v, default=0.0):
+        try:
+            return float(v)
+        except (TypeError, ValueError):
+            return default
+
+    def _base_h(self):
+        """Высота окна без масштаба по текущему режиму (компактно/раскладка)."""
+        if self.compact:
+            return 113
+        if self.layout == "min":
+            return 144
+        if self.layout == "graph":
+            return 181
+        return self.BASE_H
+
     def _restore_pos(self, pos):
         x, y = 30, 40
         try:
@@ -386,10 +472,17 @@ class OverlayWindow(tk.Toplevel):
                 x, y = int(pos[0]), int(pos[1])
         except (TypeError, ValueError):
             x, y = 30, 40
-        # не даём окну уехать за пределы экрана (например, после смены монитора)
-        sw, sh = self.winfo_screenwidth(), self.winfo_screenheight()
-        x = max(-self.W + 90, min(x, sw - 90))
-        y = max(0, min(y, sh - 70))
+        # не даём окну уехать за пределы виртуального экрана (учитываем второй монитор)
+        try:
+            u = ctypes.windll.user32
+            vx, vy = u.GetSystemMetrics(76), u.GetSystemMetrics(77)
+            vw, vh = u.GetSystemMetrics(78), u.GetSystemMetrics(79)
+            if vw <= 0 or vh <= 0:
+                raise ValueError
+        except Exception:  # noqa: BLE001
+            vx, vy, vw, vh = 0, 0, self.winfo_screenwidth(), self.winfo_screenheight()
+        x = max(vx - self.W + 90, min(x, vx + vw - 90))
+        y = max(vy, min(y, vy + vh - 70))
         return [x, y]
 
     def _save_state(self):
@@ -397,7 +490,9 @@ class OverlayWindow(tk.Toplevel):
             return
         try:
             self.on_save({"ovl_pos": [int(self._pos[0]), int(self._pos[1])], "ovl_alpha": self.alpha,
-                          "ovl_scale": self.scale, "ovl_hint_shown": bool(self._hint_done)})
+                          "ovl_scale": self.scale, "ovl_hint_shown": bool(self._hint_done),
+                          "ovl_compact": bool(self.compact), "ovl_layout": self.layout,
+                          "ovl_monitor": self.monitor})
         except Exception:  # noqa: BLE001
             pass
 
@@ -408,19 +503,33 @@ class OverlayWindow(tk.Toplevel):
         self.f_big = tkfont.Font(root=self, family="Segoe UI", size=max(14, int(round(26 * s))), weight="bold")
         self.f_mono = tkfont.Font(root=self, family="Consolas", size=max(7, int(round(9 * s))))
 
-    def _wheel_alpha(self, e):
-        delta = 0.05 if getattr(e, "delta", 0) > 0 else -0.05
+    def alpha_step(self, delta):
+        """Прозрачность кнопками/горячими клавишами (задача 6)."""
         self.alpha = self._clamp_alpha(self.alpha + delta)
         try:
             self.attributes("-alpha", self.alpha)
         except tk.TclError:
             pass
         self._save_state()
+
+    def alpha_up(self):
+        self.alpha_step(0.05)
+
+    def alpha_down(self):
+        self.alpha_step(-0.05)
+
+    def scale_up(self):
+        self._set_scale(self.scale + 0.1)
+
+    def scale_down(self):
+        self._set_scale(self.scale - 0.1)
+
+    def _wheel_alpha(self, e):
+        self.alpha_step(0.05 if getattr(e, "delta", 0) > 0 else -0.05)
         return "break"
 
     def _wheel_scale(self, e):
-        step = 0.1 if getattr(e, "delta", 0) > 0 else -0.1
-        self._set_scale(self.scale + step)
+        self._set_scale(self.scale + (0.1 if getattr(e, "delta", 0) > 0 else -0.1))
         return "break"
 
     def _set_scale(self, sc):
@@ -428,7 +537,7 @@ class OverlayWindow(tk.Toplevel):
         if abs(sc - self.scale) < 0.005:
             return
         self.scale = sc
-        self.W, self.H = int(self.BASE_W * sc), int(self.BASE_H * sc)
+        self.W, self.H = int(self.BASE_W * sc), int(self._base_h() * sc)
         for w in self.winfo_children():
             w.destroy()
         self._make_fonts()
@@ -436,6 +545,152 @@ class OverlayWindow(tk.Toplevel):
         self.geometry(f"{self.W}x{self.H}+{self._pos[0]}+{self._pos[1]}")
         self._render()
         self._save_state()
+
+    # ---------------- режимы и действия (задачи 7–13)
+    LAYOUTS = ("full", "min", "graph")
+
+    def cycle_layout(self):
+        """Раскладка оверлея: полная → минимум → график (задача 9)."""
+        try:
+            i = (self.LAYOUTS.index(self.layout) + 1) % len(self.LAYOUTS)
+        except ValueError:
+            i = 0
+        self.layout = self.LAYOUTS[i]
+        self._apply_mode()
+        self._save_state()
+        self._render()
+
+    def toggle_compact(self):
+        """Компактный режим: только FPS и время кадра (задача 7)."""
+        self.compact = not self.compact
+        self._apply_mode()
+        self._save_state()
+        self._render()
+
+    def toggle_pause(self, e=None):
+        """Пауза сбора статистики по клику на график (задача 13)."""
+        self.paused = not self.paused
+        if self.paused:
+            self.live.pause()
+        else:
+            self.live.unpause()
+        self._update_pause_btn()
+        self._render()
+        return "break"
+
+    def _update_pause_btn(self):
+        b = getattr(self, "hbtns", {}).get("pause")
+        if b is None:
+            return
+        try:
+            b.configure(text=">" if self.paused else "II",
+                        fg=GOOD if self.paused else FG)
+        except tk.TclError:
+            pass
+
+    def _hint_set(self, text):
+        """Подсказка внизу окна (используется как tooltip для кнопок)."""
+        try:
+            w = getattr(self, "lbl_hint", None)
+            if w is not None and w.winfo_exists():
+                w.configure(text=text)
+        except tk.TclError:
+            pass
+
+    # ---- мониторы (задача 12)
+    def _monitors(self):
+        """Прямоугольники мониторов [(left, top, right, bottom), …] через WinAPI."""
+        rects = []
+        try:
+            import ctypes.wintypes as wt
+            u = ctypes.windll.user32
+
+            class MONITORINFO(ctypes.Structure):
+                _fields_ = [("cbSize", wt.DWORD), ("rcMonitor", wt.RECT),
+                            ("rcWork", wt.RECT), ("dwFlags", wt.DWORD)]
+
+            def cb(hmon, _hdc, _lprc, _dw):
+                mi = MONITORINFO()
+                mi.cbSize = ctypes.sizeof(MONITORINFO)
+                if u.GetMonitorInfoW(hmon, ctypes.byref(mi)):
+                    r = mi.rcMonitor
+                    rects.append((int(r.left), int(r.top), int(r.right), int(r.bottom)))
+                return 1
+
+            enum = ctypes.WINFUNCTYPE(ctypes.c_int, wt.HMONITOR, wt.HDC,
+                                      ctypes.POINTER(wt.RECT), wt.DWORD)
+            u.EnumDisplayMonitors(None, None, enum(cb), 0)
+        except Exception:  # noqa: BLE001
+            return []
+        return rects
+
+    def _monitor_rect(self, which=None):
+        """Прямоугольник выбранного монитора (основной по умолчанию)."""
+        which = which or self.monitor
+        ms = self._monitors()
+        if not ms:
+            return None
+        primary = next((r for r in ms if r[0] == 0 and r[1] == 0), ms[0])
+        if which == "second" and len(ms) > 1:
+            return next((r for r in ms if r != primary), primary)
+        return primary
+
+    def set_monitor(self, which=None):
+        """Перенести оверлей на основной/второй монитор (задача 12)."""
+        which = which or ("second" if self.monitor == "primary" else "primary")
+        ms = self._monitors()
+        if len(ms) < 2:
+            which = "primary"
+        rect = self._monitor_rect(which)
+        if not rect:
+            return
+        self.monitor = which
+        x, y = rect[0] + 24, rect[1] + 24
+        self._pos = [x, y]
+        try:
+            self.geometry(f"+{x}+{y}")
+        except tk.TclError:
+            pass
+        self._save_state()
+
+    # ---- магнит к краю (задача 10)
+    def _snap_pos(self, x, y, margin=10):
+        """Притянуть к краям монитора, если отступ < margin px."""
+        rect = self._monitor_rect()
+        if not rect:
+            return x, y
+        left, top, right, bottom = rect
+        if abs(x - left) < margin:
+            x = left
+        elif abs((x + self.W) - right) < margin:
+            x = right - self.W
+        if abs(y - top) < margin:
+            y = top
+        elif abs((y + self.H) - bottom) < margin:
+            y = bottom - self.H
+        return int(x), int(y)
+
+    def snap_now(self):
+        """Привязать окно к краю экрана вручную (Ctrl+Alt+G)."""
+        x, y = self._snap_pos(int(self._pos[0]), int(self._pos[1]))
+        self._pos = [x, y]
+        try:
+            self.geometry(f"+{x}+{y}")
+        except tk.TclError:
+            pass
+        self._save_state()
+
+    # ---- пауза по клику на график
+    def _graph_press(self, e):
+        self._graph_from = (e.x_root, e.y_root)
+
+    def _graph_release(self, e):
+        frm = getattr(self, "_graph_from", None)
+        self._graph_from = None
+        if not frm:
+            return
+        if abs(e.x_root - frm[0]) < 4 and abs(e.y_root - frm[1]) < 4:
+            self.toggle_pause()
 
     # ---------------- построение
     def _build(self):
@@ -445,8 +700,29 @@ class OverlayWindow(tk.Toplevel):
         head.pack(fill="x", side="top")
         head.pack_propagate(False)
         tk.Label(head, text="PoE 2 Optimizer", bg=PANEL, fg=ACCENT, font=self.f_b).pack(side="left", padx=(pad, 6))
-        tk.Label(head, text="перетащить мышью", bg=PANEL, fg=MUTED, font=self.f_s).pack(side="left")
-        tk.Label(head, text="Ctrl+Alt+O — скрыть", bg=PANEL, fg=MUTED, font=self.f_s).pack(side="right", padx=(4, pad))
+        # кнопки управления (задачи 6/9/13): прозрачность, масштаб, пауза, раскладка
+        btns = tk.Frame(head, bg=PANEL)
+        btns.pack(side="right", padx=(4, pad))
+        self.hbtns = {}
+
+        def hbtn(key, sym, tip, cmd):
+            b = tk.Label(btns, text=sym, bg=PANEL2, fg=FG, font=self.f_s, padx=4, pady=1,
+                         relief="flat", cursor="hand2")
+            b.pack(side="right", padx=1)
+            b.bind("<Button-1>", lambda e: cmd())
+            b.bind("<Enter>", lambda e: (b.configure(fg=ACCENT_HI), self._hint_set(tip)))
+            b.bind("<Leave>", lambda e: (b.configure(fg=FG), self._hint_set(
+                self.HINT_FIRST if not getattr(self, "_hint_done", False) else self.HINT_NORMAL)))
+            self.hbtns[key] = b
+            return b
+
+        hbtn("hide", "✕", "Скрыть оверлей (Ctrl+Alt+O)", self._hide_click)
+        hbtn("scale_dn", "S−", "Мельче (Shift+колесо)", self.scale_down)
+        hbtn("scale_up", "S+", "Крупнее (Shift+колесо)", self.scale_up)
+        hbtn("alpha_dn", "−", "Менее прозрачный (Ctrl+колесо)", self.alpha_down)
+        hbtn("alpha_up", "+", "Более прозрачный (Ctrl+колесо)", self.alpha_up)
+        hbtn("pause", "II", "Пауза графика (Ctrl+Alt+Space)", self.toggle_pause)
+        hbtn("layout", "≡", "Раскладка: полная/минимум/график (Ctrl+Alt+L)", self.cycle_layout)
 
         body = tk.Frame(self, bg=BG)
         body.pack(fill="x", padx=pad, pady=(6, 0))
@@ -490,7 +766,38 @@ class OverlayWindow(tk.Toplevel):
             w.bind("<ButtonPress-1>", self._drag_start, add="+")
             w.bind("<B1-Motion>", self._drag_move, add="+")
             w.bind("<ButtonRelease-1>", self._drag_end, add="+")
+        # клик по графику без движения мыши = пауза (задача 13)
+        self.canvas.bind("<ButtonPress-1>", self._graph_press, add="+")
+        self.canvas.bind("<ButtonRelease-1>", self._graph_release, add="+")
+        self._pad = pad
+        self._apply_mode()
+        self._update_pause_btn()
         self._bind_wheel(self)
+
+    def _apply_mode(self):
+        """Компактный режим и раскладки (задачи 7/9): скрыть блоки, подогнать высоту."""
+        if getattr(self, "lbl_low", None) is None:
+            return
+        try:
+            if self.compact or self.layout == "graph":
+                self.lbl_low.pack_forget()
+            else:
+                self.lbl_low.pack(anchor="w")
+            if self.compact or self.layout in ("min", "graph"):
+                self.lbl_info.pack_forget()
+            else:
+                self.lbl_info.pack(fill="x", padx=self._pad, pady=(4, 0), before=self.lbl_status)
+            if self.compact or self.layout == "min":
+                self.canvas.pack_forget()
+            else:
+                self.canvas.pack(side="right", anchor="ne")
+        except tk.TclError:
+            return
+        self.W, self.H = int(self.BASE_W * self.scale), int(self._base_h() * self.scale)
+        try:
+            self.geometry(f"{self.W}x{self.H}+{int(self._pos[0])}+{int(self._pos[1])}")
+        except tk.TclError:
+            pass
 
     def _bind_wheel(self, w):
         w.bind("<Control-MouseWheel>", self._wheel_alpha, add="+")
@@ -510,6 +817,14 @@ class OverlayWindow(tk.Toplevel):
 
     def _drag_end(self, e=None):
         self._drag = None
+        # магнит к краю экрана при отпускании (задача 10)
+        try:
+            x, y = self._snap_pos(int(self._pos[0]), int(self._pos[1]))
+            if (x, y) != (int(self._pos[0]), int(self._pos[1])):
+                self._pos = [x, y]
+                self.geometry(f"+{x}+{y}")
+        except (tk.TclError, ValueError, TypeError):
+            pass
         self._save_state()
 
     def _hide_click(self):
@@ -649,37 +964,95 @@ class OverlayWindow(tk.Toplevel):
             self._preset_name = current_preset_name()
         pname = self.PRESET_SHORT.get(self._preset_name) if self._preset_name else None
         self.lbl_preset.configure(text=("Пресет: " + pname) if pname else "Пресет: свой")
-        self._draw_graph(hist)
+        if not self.compact and self.layout != "min":
+            self._draw_graph(hist)
         if pid is None:
+            self._sess = None
             self.lbl_fps.configure(text="—", fg=MUTED)
             self.lbl_frame.configure(text="игра не запущена")
             self.lbl_low.configure(text="")
             self.lbl_info.configure(text="")
-            self.lbl_status.configure(text=f"Запустите {self.live.proc} — оверлей сам подхватит кадры")
+            self.lbl_status.configure(text=self._pause_prefix() +
+                                      f"Запустите {self.live.proc} — оверлей сам подхватит кадры")
             return
         if stats is None:
             self.lbl_fps.configure(text="…", fg=MUTED)
             self.lbl_frame.configure(text="первый замер…")
             self.lbl_low.configure(text="")
             self.lbl_info.configure(text=f"RAM игры: {ram:.1f} ГБ" if ram else "")
-            self.lbl_status.configure(text=(err or f"Ждём кадры (окно {self.live.window} с)…"))
+            self.lbl_status.configure(text=self._pause_prefix() +
+                                      (err or f"Ждём кадры (окно {self.live.window} с)…"))
             return
         avg_fps = stats["avg_fps"]
         frame_ms = 1000.0 / avg_fps
         col = GOOD if avg_fps >= 55 else (ACCENT if avg_fps >= 30 else BAD)
+        # задача 4: предупреждение о низком FPS (красным + звук, если звук включён)
+        if self.warn_fps > 0 and avg_fps < self.warn_fps:
+            col = RED
+            self._beep_low()
         self.lbl_fps.configure(text=f"{avg_fps:.0f}" if avg_fps >= 10 else f"{avg_fps:.1f}", fg=col)
         self.lbl_frame.configure(text=f"кадр {frame_ms:.1f} мс")
         self.lbl_low.configure(text=f"1% low {stats['low1']:.1f}")
         parts = []
-        if stats.get("gpu_ms") is not None:
-            parts.append(f"GPU {stats['gpu_ms']:.1f} мс")
+        gpu = stats.get("gpu_ms")
+        if gpu is not None:
+            parts.append(f"GPU {gpu:.1f} мс")
         if stats.get("cpu_ms") is not None:
             parts.append(f"CPU {stats['cpu_ms']:.2f} мс")
         if ram:
             parts.append(f"RAM {ram:.1f} ГБ")
-        self.lbl_info.configure(text=" · ".join(parts) if parts else "GPU/CPU/RAM: нет данных")
+        # задача 5: цвет строки по времени кадра GPU (<16 — хорошо, <33 — средне, иначе плохо)
+        info_fg = FG
+        if gpu is not None:
+            info_fg = GOOD if gpu < 16 else (WARN if gpu < 33 else BAD)
+        self.lbl_info.configure(text=" · ".join(parts) if parts else "GPU/CPU/RAM: нет данных", fg=info_fg)
+        # задача 8: статистика сессии (мин/средний/макс FPS и её длительность)
+        if not self.paused:
+            self._sess_update(pid, avg_fps, updated)
         age = max(0.0, now - updated) if updated else 0.0
-        self.lbl_status.configure(text=f"окно {self.live.window} с · обновлено {age:.0f} с назад · PID {pid}")
+        self.lbl_status.configure(text=self._pause_prefix() + self._status_text(age, pid))
+
+    # ---------------- сессия/предупреждения (задачи 4/8/13)
+    def _pause_prefix(self):
+        return "пауза · " if self.paused else ""
+
+    def _sess_update(self, pid, fps, updated):
+        if not updated or updated == self._sess_upd:
+            return
+        self._sess_upd = updated
+        if self._sess is None or self._sess_pid != pid:
+            self._sess_pid = pid
+            self._sess = {"n": 0, "sum": 0.0, "min": None, "max": None, "t0": time.time()}
+        s = self._sess
+        s["n"] += 1
+        s["sum"] += fps
+        s["min"] = fps if s["min"] is None else min(s["min"], fps)
+        s["max"] = fps if s["max"] is None else max(s["max"], fps)
+
+    def _status_text(self, age, pid):
+        base = f"окно {self.live.window} с · {age:.0f} с назад"
+        s = self._sess
+        if s and s["n"]:
+            mm, ss = divmod(max(0, int(time.time() - s["t0"])), 60)
+            base += (f" · сессия {mm:02d}:{ss:02d} · avg {s['sum'] / s['n']:.0f}"
+                     f" · min {s['min']:.0f} · max {s['max']:.0f}")
+        else:
+            base += f" · PID {pid}"
+        return base
+
+    def _beep_low(self):
+        """Звук при низком FPS — только если звук включён и не идёт демо-режим."""
+        if not self.sound_on or getattr(self.live, "auto_demo", False):
+            return
+        now = time.time()
+        if now - self._beep_ts < 10:
+            return
+        self._beep_ts = now
+        try:
+            import winsound
+            winsound.MessageBeep(winsound.MB_ICONEXCLAMATION)
+        except Exception:  # noqa: BLE001
+            pass
 
     def _draw_graph(self, hist):
         c = self.canvas

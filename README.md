@@ -9,7 +9,7 @@
 Auto-tuned profiles for your GPU · DirectX 12 / Vulkan picker · FSR sharpness ("no blur") · PresentMon benchmarks ·
 in-game overlay · byte-exact backups and rollback
 
-[![Download](https://img.shields.io/badge/⬇_DOWNLOAD-v4.5.0-d4af37?style=for-the-badge)](../../releases/latest)
+[![Download](https://img.shields.io/badge/⬇_DOWNLOAD-v4.6.0-d4af37?style=for-the-badge)](../../releases/latest)
 [![License](https://img.shields.io/badge/license-MIT-4c9be8?style=for-the-badge)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Windows_10_/_11_x64-0078D6?style=for-the-badge&logo=windows11&logoColor=white)](#installation)
 [![ToS-safe](https://img.shields.io/badge/ToS--safe-INI_+_OS_settings_only-2ea44f?style=for-the-badge)](#-safety-and-tos)
@@ -23,7 +23,23 @@ in-game overlay · byte-exact backups and rollback
 
 ---
 
-> 🆕 **What's new in 4.5.0 — the overlay remembers its place, plus a Simple mode.**\n> * The in-game overlay remembers its position, transparency (`Ctrl` + mouse wheel) and size (`Shift` + mouse wheel)\n>   between launches, and shows a one-time hint on first display: «Drag it anywhere · Ctrl+Alt+O hides/shows».\n> * **Simple mode (for beginners)** in Settings hides Parameters and Benchmarks, leaving Home, Profiles, Backups,\n>   Settings and Donate — the Home page stays enough to optimize.\n> * New exe smoke test that runs the built program in a clean profile and clicks through every tab like a user.\n>\n> **From 4.4.0 — no more silent errors, clearer messages.**
+> 🆕 **What's new in 4.6.0 — the overlay is fully controllable.**
+> * Buttons in the overlay header: `−/+` (transparency), `S−/S+` (size), `II` (pause), `≡` (layout) — the same
+>   actions that used to be mouse-wheel and hotkeys only.
+> * Three layouts (**full / min / graph**) and a **compact mode** (FPS + frame time only) — remembered between launches.
+> * **Low-FPS warning** in Settings (off / 30 / 45 / 60): the FPS number turns red and a sound plays when the average
+>   FPS drops below the threshold (the sound setting is respected).
+> * Session stats in the status line: `session mm:ss · avg · min · max`.
+> * **Custom hotkeys**: overlay (`Ctrl+Alt+O` / `H` / `F12` / `F11`) and window (`Ctrl+Alt+M` / `W` / `F10` / `F9`)
+>   are chosen in Settings and stored in `user_settings.json`.
+> * Edge magnet (10 px) when you drop the overlay (`Ctrl+Alt+G` snaps manually), `Ctrl+Alt+N` moves it to the second
+>   monitor, and a click on the graph (`Ctrl+Alt+Space`) pauses stats collection.
+>
+> **From 4.5.0 — the overlay remembers its place, plus a Simple mode.**
+> * The overlay remembers its position, transparency (`Ctrl` + wheel) and size (`Shift` + wheel) between launches and
+>   shows a one-time hint on first display; **Simple mode** hides Parameters and Benchmarks for beginners.
+>
+> **From 4.4.0 — no more silent errors, clearer messages.**
 > * Interface errors are written to `errors.log` and shown in a friendly dialog (your game settings are never touched).
 > * After **Optimize**: "Done: N parameter(s) applied · backup: …" plus a hint that **Roll back** restores the previous settings.
 > * **Check for updates** explains it's the latest known version and offers to open the releases page in your browser.
@@ -78,7 +94,7 @@ PoE 2 Optimizer does it properly:
 | 🖥 **Renderer picker** | **DirectX 12 / Vulkan / Auto (by benchmark) / Keep** — applied together with the profile. On the tested RX 580 Vulkan is faster: **60.2 vs 52.1 FPS**, GPU **15.6 vs 17.8 ms**. |
 | 📊 **Real benchmarks** | Intel PresentMon: average FPS, 1% low, worst frame, GPU frame time, CPU present time. History table + chart in `fps_results.md`, verified against the in-game F1 overlay. |
 | 🧪 **Pick-by-benchmark wizard** | Applies a candidate profile (with backup) → you measure 15 s in the camp → next profile → finally keeps the best average FPS (tie-break: 1% low). Resumable, resettable to the pre-wizard backup. |
-| 🪟 **In-game overlay + auto-overlay** | Separate always-on-top window (not injected): FPS, frame time, 1% low, GPU ms, CPU present, game RAM, frame-time graph. It **shows up by itself when the game starts** and hides on exit (toggle in *Settings*); `Ctrl+Alt+O` toggles it manually, `Ctrl+Alt+M` hides/shows the window. |
+| 🪟 **In-game overlay + auto-overlay** | Separate always-on-top window (not injected): FPS, frame time, 1% low, GPU ms, CPU present, game RAM, frame-time graph. It **shows up by itself when the game starts** and hides on exit (toggle in *Settings*); `Ctrl+Alt+O` toggles it manually, `Ctrl+Alt+M` hides/shows the window. Header buttons for transparency/size, three layouts + compact mode, session min/avg/max FPS, low-FPS warning, edge magnet and second-monitor support. |
 | 🗂 **Parameters explained** | All 29 settings in plain language: group, current → proposed value, impact on GPU and on the picture, warnings ("image will get softer", "halos possible"). |
 | ↩️ **Backups & rollback** | Every apply creates `poe2opt-backup-YYYYMMDD-HHMMSS.ini` (byte-exact copy, SHA-256 before/after). Restore any backup from the Backups page or the CLI. |
 | 🧰 **Safe Windows tweaks** | Game Mode on, Game DVR off, background recording off, High Performance power plan. JSON backup before changes, one-click rollback. HAGS is left alone. |
@@ -99,7 +115,8 @@ PoE 2 Optimizer does it properly:
 | **Benchmarks + pick-by-benchmark wizard** (step 1 measured: 60.2 FPS · 1% low 33.6 · GPU 15.6 ms) | **Backups & rollback**: every change, with change journal |
 | <img src="screenshots/gui_bench_autotune_ru.png" width="440"> | <img src="screenshots/gui_backups_ru.png" width="440"> |
 | **Settings**: language, theme, sounds, **auto-overlay**, paths, hardware report, Windows tweaks | **Support the author** |
-| <img src="screenshots/gui_settings_ru.png" width="440"> | <img src="screenshots/gui_donate_ru.png" width="440"> |
+| <img src="screenshots/gui_settings_ru.png" width="440">
+<img src="screenshots/gui_overlay_ru.png" width="440" alt="In-game overlay"> | <img src="screenshots/gui_donate_ru.png" width="440"> |
 
 <sub>Other themes / language: <code>gui_home_en_steel.png</code> (above, English · Cold Steel), <code>gui_profiles_renderer_en_blood.png</code> (English · Blood Moon).</sub>
 
@@ -182,7 +199,7 @@ with the same average FPS (48.4 vs 48.9/48.0). Full internal resolution is kept;
   hardware report, clarity presets, field-for-field apply, **byte-exact rollback (SHA-256)**, PresentMon-missing handling, overlay demo FPS,
   7 pages built, hardware report from GUI, donate URL, 226 i18n keys.
 * **Clean-profile exe test**: the built `PoE2Optimizer.exe` run in an environment **without Python in PATH**, with its own `LOCALAPPDATA`
-  and a copied config → `--selftest` exit code 0, config copy unchanged, no console windows, window title *"PoE 2 Optimizer 4.5.0"*.
+  and a copied config → `--selftest` exit code 0, config copy unchanged, no console windows, window title *"PoE 2 Optimizer 4.6.0"*.
 * Full test report: [`src/TEST_REPORT.md`](src/TEST_REPORT.md).
 
 > **Honesty note.** These are real measurements from one machine. Other GPUs, CPUs and resolutions will give different absolute numbers —
@@ -192,7 +209,7 @@ with the same average FPS (48.4 vs 48.9/48.0). Full internal resolution is kept;
 
 ## 🚀 Installation
 
-1. **Download** the latest release: [`PoE2Optimizer-4.5.0-win64.zip`](../../releases/latest) (≈ 11.6 MB) — or the single `PoE2Optimizer-4.5.0.exe`.
+1. **Download** the latest release: [`PoE2Optimizer-4.6.0-win64.zip`](../../releases/latest) (≈ 11.7 MB) — or the single `PoE2Optimizer-4.6.0.exe`.
    The exe is **portable**: Python is not required, nothing is installed, no console window opens.
 2. **Close Path of Exile 2.** (The game reads its settings only at start and rewrites the config on exit.)
 3. **Run `PoE2Optimizer.exe`.** Windows SmartScreen may warn about an unsigned app: *More info → Run anyway*.
@@ -275,7 +292,10 @@ If Vulkan is unstable on your system (crashes, artifacts) — pick DirectX 12.
 
 ### Overlay & hotkeys
 
-* `Ctrl+Alt+O` — toggle the in-game overlay; `Ctrl+Alt+M` — hide/show the main window.
+* `Ctrl+Alt+O` — toggle the in-game overlay; `Ctrl+Alt+M` — hide/show the main window (both are configurable in Settings).
+* Overlay controls: `Ctrl+Alt+9`/`0` — transparency, `Ctrl+Alt+8`/`7` — size, `Ctrl+Alt+L` — layout,
+  `Ctrl+Alt+C` — compact mode, `Ctrl+Alt+Space` — pause stats, `Ctrl+Alt+N` — second monitor,
+  `Ctrl+Alt+G` — snap to the screen edge.
 * The overlay is a **separate topmost window** with a PoE2-style frame: FPS, frame time, 1% low, GPU ms, CPU present, game RAM, frame-time graph, current profile, PID.
   It is click-through in game and never steals focus; hotkeys use Win32 `RegisterHotKey` (no hooks).
 * Data comes from PresentMon in 3-second windows (slightly lagging behind F1 — by design).
@@ -330,7 +350,7 @@ Environment overrides for testing: `POE2OPT_CONFIG`, `POE2OPT_DATA_DIR`, `POE2OP
 python -m pip install pyinstaller
 cd src
 python selftest.py        # CLI + GUI selftest on a temporary copy of the config (the real config is untouched)
-python build.py           # -> dist/PoE2Optimizer.exe + dist/PoE2Optimizer-4.5.0-win64.zip
+python build.py           # -> dist/PoE2Optimizer.exe + dist/PoE2Optimizer-4.6.0-win64.zip
 python build.py --no-zip  # exe only
 ```
 
@@ -342,7 +362,7 @@ Runtime dependencies: Python standard library + `psutil` (process detection); tk
 | Path | Purpose |
 |---|---|
 | `src/poe2opt_gui.py` | the window (7 pages) — entry point of the exe and `pythonw` |
-| `src/poe2ui.py` | themes, fonts, RU/EN strings (240 keys), widgets |
+| `src/poe2ui.py` | themes, fonts, RU/EN strings (246 keys), widgets |
 | `src/poe2opt.py` | core: 29 settings, profiles, renderer, INI read/write, backup/rollback, log, verify, PresentMon CSV, CLI |
 | `src/autotune.py` | pick-by-benchmark logic (candidates, results, best pick, state JSON) |
 | `src/hwdetect.py` | GPU / VRAM / driver / CPU / RAM / OS / display detection, game lookup, recommendations, hardware report |

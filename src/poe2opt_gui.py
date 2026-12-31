@@ -553,6 +553,31 @@ class App(tk.Tk):
         self._rebuild_ui()
         self._sound("click")
 
+    def _set_hotkey(self, key, value):
+        """Смена комбинации оверлея/окна в настройках (задача 3)."""
+        if self.user.get(key) == value:
+            return
+        self.user[key] = value
+        core.save_user_settings(self.user)
+        self._rebind_hotkeys()
+        self._set_status(ui.tr(self.lang, "hk_set", combo=value), self.T["GOOD"])
+
+    def _set_warn_fps(self, text, opts):
+        """Порог предупреждения о низком FPS: 0 — выкл., 30/45/60 (задача 4)."""
+        vals = [0, 30, 45, 60]
+        try:
+            v = vals[opts.index(text)]
+        except ValueError:
+            return
+        if int(float(self.user.get("warn_below_fps", 0) or 0)) == v:
+            return
+        self.user["warn_below_fps"] = v
+        core.save_user_settings(self.user)
+        if self.ovl is not None:
+            self.ovl.warn_fps = float(v)
+        val = ui.tr(self.lang, "off") if v == 0 else f"{v} FPS"
+        self._set_status(ui.tr(self.lang, "warn_fps_set", fps=val), self.T["GOOD"])
+
     def _show_page(self, name, fade=True, force=False):
         if name not in dict(NAV) or (self.nav_buttons and name not in self.nav_buttons):
             name = "home"
@@ -1797,6 +1822,8 @@ class App(tk.Tk):
     def _toggle_sound(self):
         self.user["sound"] = not bool(self.user.get("sound", True))
         core.save_user_settings(self.user)
+        if self.ovl is not None:
+            self.ovl.sound_on = bool(self.user.get("sound", True))
         self._refresh_current()
 
     def _toggle_overlay_auto(self):
@@ -2023,6 +2050,44 @@ class App(tk.Tk):
                         kind="primary" if smp else "secondary", width=90, height=34).pack(side="left")
         tk.Label(r, text=ui.tr(lang, "set_simple_hint"), bg=T["PANEL"], fg=T["MUTED"], font=ui.font("body", 9),
                  anchor="w").pack(side="left", padx=10)
+        # ---- Горячие клавиши и предупреждение о низком FPS (задачи 3/4)
+        r = tk.Frame(c, bg=T["PANEL"])
+        r.pack(fill="x", padx=14, pady=4)
+        tk.Label(r, text=ui.tr(lang, "set_hk_ovl"), bg=T["PANEL"], fg=T["FG"], font=ui.font("body", 10), width=28,
+                 anchor="w").pack(side="left")
+        hk_opts = list(ovl.OVL_HOTKEY_OPTS)
+        hk_cur = self.user.get("ovl_hotkey")
+        hk_var = tk.StringVar(value=hk_cur if hk_cur in hk_opts else hk_opts[0])
+        hk_cb = ttk.Combobox(r, textvariable=hk_var, values=hk_opts, state="readonly", width=13,
+                             font=ui.font("body", 9))
+        hk_cb.pack(side="left", padx=(0, 10))
+        hk_cb.bind("<<ComboboxSelected>>", lambda e: self._set_hotkey("ovl_hotkey", hk_var.get()))
+        tk.Label(r, text=ui.tr(lang, "set_hk_win"), bg=T["PANEL"], fg=T["FG"], font=ui.font("body", 10),
+                 anchor="w").pack(side="left", padx=(0, 6))
+        wk_opts = list(ovl.WIN_HOTKEY_OPTS)
+        wk_cur = self.user.get("window_hotkey")
+        wk_var = tk.StringVar(value=wk_cur if wk_cur in wk_opts else wk_opts[0])
+        wk_cb = ttk.Combobox(r, textvariable=wk_var, values=wk_opts, state="readonly", width=13,
+                             font=ui.font("body", 9))
+        wk_cb.pack(side="left")
+        wk_cb.bind("<<ComboboxSelected>>", lambda e: self._set_hotkey("window_hotkey", wk_var.get()))
+        r = tk.Frame(c, bg=T["PANEL"])
+        r.pack(fill="x", padx=14, pady=(4, 10))
+        tk.Label(r, text=ui.tr(lang, "set_warn_fps"), bg=T["PANEL"], fg=T["FG"], font=ui.font("body", 10), width=28,
+                 anchor="w").pack(side="left")
+        warn_vals = [0, 30, 45, 60]
+        warn_opts = [ui.tr(lang, "off"), "30 FPS", "45 FPS", "60 FPS"]
+        try:
+            warn_cur = int(float(self.user.get("warn_below_fps", 0) or 0))
+        except (TypeError, ValueError):
+            warn_cur = 0
+        warn_var = tk.StringVar(value=warn_opts[warn_vals.index(warn_cur)] if warn_cur in warn_vals else warn_opts[0])
+        warn_cb = ttk.Combobox(r, textvariable=warn_var, values=warn_opts, state="readonly", width=13,
+                               font=ui.font("body", 9))
+        warn_cb.pack(side="left", padx=(0, 10))
+        warn_cb.bind("<<ComboboxSelected>>", lambda e: self._set_warn_fps(warn_var.get(), warn_opts))
+        tk.Label(r, text=ui.tr(lang, "set_warn_fps_hint"), bg=T["PANEL"], fg=T["MUTED"], font=ui.font("body", 9),
+                 anchor="w").pack(side="left")
         # ---- Пути
         o, c = ui.card(p, T)
         o.pack(fill="x", pady=(0, 8))
@@ -2427,11 +2492,12 @@ class App(tk.Tk):
         if self.selftest:
             return
         try:
-            self._hk = ovl.HotkeyManager(ovl.HOTKEY_DEFS, self._hkq.put)
+            defs = ovl.build_hotkey_defs(self.user.get("ovl_hotkey"), self.user.get("window_hotkey"))
+            self._hk = ovl.HotkeyManager(defs, self._hkq.put)
             self._hk.start()
             self._hk.ready.wait(1.5)
             if self._hk.failed:
-                titles = {d[0]: d[3] for d in ovl.HOTKEY_DEFS}
+                titles = {d[0]: d[3] for d in defs}
                 bad = ", ".join(f"{titles.get(n, n)} ({n})" for n in self._hk.failed)
                 self._set_status(ui.tr(self.lang, "hk_fail", bad=bad), self.T["WARN"])
         except Exception as e:  # noqa: BLE001
@@ -2454,6 +2520,8 @@ class App(tk.Tk):
                         self.toggle_overlay()
                     elif name == "window":
                         self.toggle_window()
+                    elif name.startswith("ovl_"):
+                        self._ovl_action(name)
                 except Exception as e:  # noqa: BLE001
                     self._log_overlay_error(f"hotkey {name}", e)
         except queue.Empty:
@@ -2462,6 +2530,32 @@ class App(tk.Tk):
             self.after(120, self._poll_hotkeys)
         except tk.TclError:
             pass
+
+    def _ovl_action(self, name):
+        """Действия оверлея из горячих клавиш (задачи 6/7/9/10/12/13)."""
+        o = self._ensure_overlay()
+        acts = {"ovl_alpha_up": o.alpha_up, "ovl_alpha_dn": o.alpha_down,
+                "ovl_scale_up": o.scale_up, "ovl_scale_dn": o.scale_down,
+                "ovl_layout": o.cycle_layout, "ovl_compact": o.toggle_compact,
+                "ovl_pause": o.toggle_pause, "ovl_monitor": o.set_monitor,
+                "ovl_snap": o.snap_now}
+        fn = acts.get(name)
+        if fn:
+            fn()
+
+    def _rebind_hotkeys(self):
+        """Перерегистрация горячих клавиш после смены комбинаций в настройках."""
+        if self.selftest or self._hk is None:
+            return
+        try:
+            self._hk.ready.wait(1.5)
+            self._hk.stop()
+            self._hk.join(1.5)
+        except Exception:  # noqa: BLE001
+            pass
+        self._hk = None
+        self._hkq = queue.Queue()
+        self._init_hotkeys()
 
     def _ensure_overlay(self):
         if self.live is None:
@@ -2673,7 +2767,7 @@ class App(tk.Tk):
             fps_txt = self.ovl.lbl_fps.cget("text")
             assert fps_txt not in ("—", ""), fps_txt
             hk_names = [d[0] for d in ovl.HOTKEY_DEFS]
-            assert hk_names == ["overlay", "window"]
+            assert hk_names[:2] == ["overlay", "window"] and len(hk_names) == 11, hk_names
             self.ovl.hide()
             log.append(f"overlay_demo_fps={fps_txt} hotkeys={','.join(hk_names)} ok")
             # ---- оверлей: подсказка один раз, память позиции/прозрачности/масштаба между запусками
@@ -2698,6 +2792,61 @@ class App(tk.Tk):
             assert o2.scale == 1.0 and o2.lbl_hint.cget("text") == o2.HINT_NORMAL, o2.scale
             o2.hide()
             log.append(f"overlay_memory=OK pos={o2._pos} alpha={o2.alpha} scale={o2.scale}")
+            # ---- блок A: настройка клавиш, компактный режим, раскладка, пауза, магнит, монитор (задачи 3–13)
+            defs2 = ovl.build_hotkey_defs("Ctrl+Alt+F12", "Ctrl+Alt+W")
+            assert [d[0] for d in defs2][:2] == ["overlay", "window"]
+            assert defs2[0][3] == "Ctrl+Alt+F12" and defs2[1][3] == "Ctrl+Alt+W"
+            assert ovl._combo_vk("Ctrl+Alt+F12") == (ovl.MOD_CONTROL | ovl.MOD_ALT, 0x7B), ovl._combo_vk("Ctrl+Alt+F12")
+            assert ovl.hotkey_text("ovl_pause", defs2) == "Ctrl+Alt+Space"
+            assert len(defs2) == 11 and len({d[3] for d in defs2}) == 11, [d[3] for d in defs2]
+            o2 = self.ovl
+            # компактный режим (задача 7)
+            o2.toggle_compact()
+            assert o2.compact and o2.lbl_low.winfo_manager() == "" and o2.canvas.winfo_manager() == "", \
+                (o2.compact, o2.lbl_low.winfo_manager(), o2.canvas.winfo_manager())
+            assert o2.H == int(113 * o2.scale), o2.H
+            assert self.user.get("ovl_compact") is True, self.user.get("ovl_compact")
+            o2.toggle_compact()
+            assert not o2.compact and o2.canvas.winfo_manager() == "pack" and o2.H == int(o2.BASE_H * o2.scale), o2.H
+            # раскладки: минимум → график → полная (задача 9)
+            o2.cycle_layout()
+            assert o2.layout == "min" and o2.canvas.winfo_manager() == "" and o2.H == int(144 * o2.scale), o2.layout
+            o2.cycle_layout()
+            assert o2.layout == "graph" and o2.lbl_info.winfo_manager() == "" and o2.lbl_low.winfo_manager() == "", \
+                (o2.layout, o2.lbl_info.winfo_manager())
+            o2.cycle_layout()
+            assert o2.layout == "full" and o2.lbl_info.winfo_manager() == "pack" and o2.lbl_low.winfo_manager() == "pack"
+            assert self.user.get("ovl_layout") == "full", self.user.get("ovl_layout")
+            # пауза сбора статистики (задача 13)
+            o2.toggle_pause()
+            assert o2.paused and "пауза" in o2.lbl_status.cget("text"), o2.lbl_status.cget("text")
+            o2.toggle_pause()
+            assert not o2.paused and "пауза" not in o2.lbl_status.cget("text")
+            # магнит к краю экрана (задача 10)
+            assert o2._snap_pos(3, 500)[0] == 0, o2._snap_pos(3, 500)
+            assert o2._snap_pos(400, 400) == (400, 400), o2._snap_pos(400, 400)
+            # монитор (задача 12)
+            keep_pos = list(o2._pos)
+            o2.set_monitor("second")
+            assert o2.monitor in ("primary", "second") and isinstance(o2._pos, list), o2.monitor
+            o2.set_monitor("primary")
+            assert o2.monitor == "primary", o2.monitor
+            o2._pos = keep_pos
+            # порог низкого FPS (задача 4) и цвет строки GPU (задача 5)
+            o2.warn_fps = 9999.0
+            o2._render()
+            assert o2.lbl_fps.cget("fg") == ovl.RED, o2.lbl_fps.cget("fg")
+            assert o2.lbl_info.cget("fg") == ovl.WARN, o2.lbl_info.cget("fg")
+            o2.warn_fps = 0.0
+            o2._render()
+            assert o2.lbl_fps.cget("fg") != ovl.RED, o2.lbl_fps.cget("fg")
+            o2._beep_low()   # в демо-режиме — тихо и без ошибок
+            # статистика сессии: min/avg/max FPS и длительность (задача 8)
+            self.live.step_demo()
+            o2._render()
+            assert "сессия" in o2.lbl_status.cget("text"), o2.lbl_status.cget("text")
+            o2.hide()
+            log.append("overlay_blockA=OK hotkeys=11 compact/layout/pause/snap/monitor/warn/session=OK")
             # ---- все страницы строятся без ошибок (в т.ч. «Замеры» с активным мастером подбора)
             keep_at = self.at
             self.at = atmod.AutoTune.new(cm, seconds=10)
