@@ -48,28 +48,32 @@ try:
 except Exception:  # noqa: BLE001
     psutil = None
 
-# ------------------------------------------------------------------ палитра (тёмное фэнтези PoE2, как в меню)
-BG = "#12100d"
-PANEL = "#1d1813"
-PANEL2 = "#2a2219"
-LINE = "#4a3b22"
-FG = "#e8dcc2"
+# ------------------------------------------------------------------ палитра (стиль меню PoE2: уголь, пергамент, старое золото)
+BG = "#0e0c0a"          # почти чёрный фон окна
+PANEL = "#17130d"       # шапка
+PANEL2 = "#241d14"      # кнопки в покое
+PANEL_HI = "#33291a"    # кнопка под курсором
+LINE = "#4a3b22"        # рамки
+GOLD_DIM = "#6b5528"    # тонкие разделители-волоски
+FG = "#e8dcc2"          # пергаментный текст
 MUTED = "#a3957c"
-ACCENT = "#c8a24a"
+ACCENT = "#c8a24a"      # золото
 ACCENT_HI = "#e6c56a"
 ACCENT_DARK = "#15120e"
 GOOD = "#8fb86a"
 WARN = "#d6953c"
 BAD = "#c9584d"
 BLUE = "#5aa7e6"
+GOLD_LINE = "#d6b45a"   # линия времени кадра на графике
 RED = "#d9634f"
-GRAPH_BG = "#0b0a08"
+GRAPH_BG = "#0a0908"
 
 FONT = ("Segoe UI", 9)
 FONT_B = ("Georgia", 10, "bold")
 FONT_S = ("Segoe UI", 8)
-FONT_BIG = ("Segoe UI", 26, "bold")
+FONT_BIG = ("Times New Roman", 26, "bold")  # крупная цифра FPS — антиква, ровные цифры
 FONT_MONO = ("Consolas", 9)
+FONT_ORN = ("Segoe UI Symbol", 9)      # ромб-орнамент ◆ (рисуется этим шрифтом)
 
 # ------------------------------------------------------------------ горячие клавиши
 MOD_ALT = 0x0001
@@ -500,8 +504,10 @@ class OverlayWindow(tk.Toplevel):
         s = self.scale
         self.f_b = tkfont.Font(root=self, family="Georgia", size=max(7, int(round(10 * s))), weight="bold")
         self.f_s = tkfont.Font(root=self, family="Segoe UI", size=max(6, int(round(8 * s))))
-        self.f_big = tkfont.Font(root=self, family="Segoe UI", size=max(14, int(round(26 * s))), weight="bold")
+        self.f_big = tkfont.Font(root=self, family="Times New Roman", size=max(14, int(round(26 * s))),
+                                 weight="bold")
         self.f_mono = tkfont.Font(root=self, family="Consolas", size=max(7, int(round(9 * s))))
+        self.f_orn = tkfont.Font(root=self, family="Segoe UI Symbol", size=max(6, int(round(9 * s))))
 
     def alpha_step(self, delta):
         """Прозрачность кнопками/горячими клавишами (задача 6)."""
@@ -584,7 +590,20 @@ class OverlayWindow(tk.Toplevel):
             return
         try:
             b.configure(text=">" if self.paused else "II",
-                        fg=GOOD if self.paused else FG)
+                        fg=GOOD if self.paused else MUTED, bg=PANEL)
+        except tk.TclError:
+            pass
+
+    def _btn_rest(self, key):
+        """Вернуть кнопке шапки вид в покое (после ухода курсора)."""
+        b = getattr(self, "hbtns", {}).get(key)
+        if b is None:
+            return
+        try:
+            if key == "pause" and self.paused:
+                b.configure(fg=GOOD, bg=PANEL)
+            else:
+                b.configure(fg=MUTED, bg=PANEL)
         except tk.TclError:
             pass
 
@@ -699,19 +718,24 @@ class OverlayWindow(tk.Toplevel):
         head = tk.Frame(self, bg=PANEL, height=int(round(22 * s)))
         head.pack(fill="x", side="top")
         head.pack_propagate(False)
-        tk.Label(head, text="PoE 2 Optimizer", bg=PANEL, fg=ACCENT, font=self.f_b).pack(side="left", padx=(pad, 6))
+        # золотой волосок внизу шапки (внутри фиксированной высоты — не ест высоту окна)
+        tk.Frame(head, bg=GOLD_DIM, height=1).pack(fill="x", side="bottom")
+        row = tk.Frame(head, bg=PANEL)
+        row.pack(fill="both", expand=True)
+        tk.Label(row, text="◆", bg=PANEL, fg=ACCENT, font=self.f_orn).pack(side="left", padx=(pad, 0))
+        tk.Label(row, text="PoE 2 Optimizer", bg=PANEL, fg=ACCENT, font=self.f_b).pack(side="left", padx=(4, 6))
         # кнопки управления (задачи 6/9/13): прозрачность, масштаб, пауза, раскладка
-        btns = tk.Frame(head, bg=PANEL)
+        btns = tk.Frame(row, bg=PANEL)
         btns.pack(side="right", padx=(4, pad))
         self.hbtns = {}
 
         def hbtn(key, sym, tip, cmd):
-            b = tk.Label(btns, text=sym, bg=PANEL2, fg=FG, font=self.f_s, padx=4, pady=1,
+            b = tk.Label(btns, text=sym, bg=PANEL, fg=MUTED, font=self.f_s, padx=4, pady=1,
                          relief="flat", cursor="hand2")
             b.pack(side="right", padx=1)
             b.bind("<Button-1>", lambda e: cmd())
-            b.bind("<Enter>", lambda e: (b.configure(fg=ACCENT_HI), self._hint_set(tip)))
-            b.bind("<Leave>", lambda e: (b.configure(fg=FG), self._hint_set(
+            b.bind("<Enter>", lambda e: (b.configure(fg=ACCENT_HI, bg=PANEL_HI), self._hint_set(tip)))
+            b.bind("<Leave>", lambda e: (self._btn_rest(key), self._hint_set(
                 self.HINT_FIRST if not getattr(self, "_hint_done", False) else self.HINT_NORMAL)))
             self.hbtns[key] = b
             return b
@@ -732,14 +756,14 @@ class OverlayWindow(tk.Toplevel):
         self.lbl_fps.pack(side="left", anchor="n")
         col = tk.Frame(left, bg=BG)
         col.pack(side="left", anchor="n", padx=(0, 4), pady=(4, 0))
-        tk.Label(col, text="FPS", bg=BG, fg=MUTED, font=self.f_b).pack(anchor="w")
+        tk.Label(col, text="FPS", bg=BG, fg=ACCENT, font=self.f_b).pack(anchor="w")
         self.lbl_frame = tk.Label(col, text="", bg=BG, fg=FG, font=self.f_s, anchor="w", justify="left")
         self.lbl_frame.pack(anchor="w")
         self.lbl_low = tk.Label(col, text="", bg=BG, fg=MUTED, font=self.f_s, anchor="w", justify="left")
         self.lbl_low.pack(anchor="w")
 
         self.canvas = tk.Canvas(body, width=int(round(172 * s)), height=int(round(62 * s)), bg=GRAPH_BG,
-                                highlightthickness=0, bd=0)
+                                highlightthickness=1, highlightbackground=LINE, bd=0)
         self.canvas.pack(side="right", anchor="ne")
 
         self.lbl_info = tk.Label(self, text="", bg=BG, fg=FG, font=self.f_mono, anchor="w", justify="left")
@@ -751,8 +775,10 @@ class OverlayWindow(tk.Toplevel):
         foot.pack(fill="x", padx=pad, pady=(4, 0))
         self.lbl_preset = tk.Label(foot, text="", bg=BG, fg=ACCENT, font=self.f_s, anchor="w")
         self.lbl_preset.pack(side="left")
-        btn = dict(bg=PANEL2, fg=FG, activebackground=LINE, activeforeground=FG, relief="flat", bd=0,
-                   font=self.f_s, padx=8, pady=3, cursor="hand2", highlightthickness=0)
+        # кнопки «Меню»/«Скрыть»: тонкая золотая рамка, подсветка при нажатии
+        btn = dict(bg=PANEL2, fg=FG, activebackground=PANEL_HI, activeforeground=ACCENT_HI,
+                   relief="flat", bd=0, font=self.f_s, padx=8, pady=3, cursor="hand2",
+                   highlightthickness=1, highlightbackground=LINE, highlightcolor=ACCENT)
         tk.Button(foot, text="Скрыть", command=self._hide_click, **btn).pack(side="right", padx=(4, 0))
         tk.Button(foot, text="Меню", command=self._menu_click, **btn).pack(side="right")
 
@@ -1058,9 +1084,9 @@ class OverlayWindow(tk.Toplevel):
         c = self.canvas
         c.delete("all")
         w, h = int(c["width"]), int(c["height"])
-        c.create_line(0, h - 1, w, h - 1, fill="#2a2219")
+        c.create_line(0, h - 1, w, h - 1, fill=LINE)
         if len(hist) < 2:
-            c.create_text(w // 2, h // 2, text="график кадра", fill="#5a4d3a", font=self.f_s)
+            c.create_text(w // 2, h // 2, text="график кадра", fill=MUTED, font=self.f_s)
             return
         vals = [m for pair in hist for m in pair]
         ymax = max(40.0, max(vals) * 1.25)
@@ -1070,13 +1096,13 @@ class OverlayWindow(tk.Toplevel):
         def y_of(ms):
             return 3 + (h - 6) * (1.0 - ms / ymax)
 
-        # опорная линия 30 FPS (33.3 мс)
+        # опорная линия 30 FPS (33.3 мс) — пунктир тёмным золотом
         if 33.3 < ymax:
             y30 = y_of(33.3)
-            c.create_line(0, y30, w, y30, fill="#3a2f20", dash=(2, 3))
-        for color, idx in ((RED, 1), (BLUE, 0)):
+            c.create_line(0, y30, w, y30, fill=GOLD_DIM, dash=(2, 3))
+        for color, idx in ((RED, 1), (GOLD_LINE, 0)):
             pts = []
             for i, pair in enumerate(hist):
                 pts += [2 + i * dx, y_of(pair[idx])]
             if len(pts) >= 4:
-                c.create_line(*pts, fill=color, width=1.5, smooth=False)
+                c.create_line(*pts, fill=color, width=1.5 if idx == 0 else 1, smooth=False)

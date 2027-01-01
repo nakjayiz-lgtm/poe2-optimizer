@@ -9,7 +9,7 @@
 Auto-tuned profiles for your GPU · DirectX 12 / Vulkan picker · FSR sharpness ("no blur") · PresentMon benchmarks ·
 in-game overlay · byte-exact backups and rollback
 
-[![Download](https://img.shields.io/badge/⬇_DOWNLOAD-v4.6.0-d4af37?style=for-the-badge)](../../releases/latest)
+[![Download](https://img.shields.io/badge/⬇_DOWNLOAD-v4.7.0-d4af37?style=for-the-badge)](../../releases/latest)
 [![License](https://img.shields.io/badge/license-MIT-4c9be8?style=for-the-badge)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Windows_10_/_11_x64-0078D6?style=for-the-badge&logo=windows11&logoColor=white)](#installation)
 [![ToS-safe](https://img.shields.io/badge/ToS--safe-INI_+_OS_settings_only-2ea44f?style=for-the-badge)](#-safety-and-tos)
@@ -23,7 +23,14 @@ in-game overlay · byte-exact backups and rollback
 
 ---
 
-> 🆕 **What's new in 4.6.0 — the overlay is fully controllable.**
+> 🆕 **What's new in 4.7.0 — a new PoE2 menu-style overlay design.**
+> * Deep charcoal background and aged gold: a gold ◆ diamond ornament and a hairline under the header, header
+>   buttons glow gold on hover, «Меню»/«Скрыть» buttons get a thin gold frame.
+> * The big FPS number is set in Times New Roman (serif), the «FPS» caption is gold.
+> * The frame-time graph uses the new palette: gold average line, red 1% low line, dark-gold 30 FPS dashline and
+>   a canvas frame.
+>
+> **From 4.6.0 — the overlay is fully controllable.**
 > * Buttons in the overlay header: `−/+` (transparency), `S−/S+` (size), `II` (pause), `≡` (layout) — the same
 >   actions that used to be mouse-wheel and hotkeys only.
 > * Three layouts (**full / min / graph**) and a **compact mode** (FPS + frame time only) — remembered between launches.
@@ -199,7 +206,7 @@ with the same average FPS (48.4 vs 48.9/48.0). Full internal resolution is kept;
   hardware report, clarity presets, field-for-field apply, **byte-exact rollback (SHA-256)**, PresentMon-missing handling, overlay demo FPS,
   7 pages built, hardware report from GUI, donate URL, 226 i18n keys.
 * **Clean-profile exe test**: the built `PoE2Optimizer.exe` run in an environment **without Python in PATH**, with its own `LOCALAPPDATA`
-  and a copied config → `--selftest` exit code 0, config copy unchanged, no console windows, window title *"PoE 2 Optimizer 4.6.0"*.
+  and a copied config → `--selftest` exit code 0, config copy unchanged, no console windows, window title *"PoE 2 Optimizer 4.7.0"*.
 * Full test report: [`src/TEST_REPORT.md`](src/TEST_REPORT.md).
 
 > **Honesty note.** These are real measurements from one machine. Other GPUs, CPUs and resolutions will give different absolute numbers —
@@ -209,7 +216,7 @@ with the same average FPS (48.4 vs 48.9/48.0). Full internal resolution is kept;
 
 ## 🚀 Installation
 
-1. **Download** the latest release: [`PoE2Optimizer-4.6.0-win64.zip`](../../releases/latest) (≈ 11.7 MB) — or the single `PoE2Optimizer-4.6.0.exe`.
+1. **Download** the latest release: [`PoE2Optimizer-4.7.0-win64.zip`](../../releases/latest) (≈ 11.7 MB) — or the single `PoE2Optimizer-4.7.0.exe`.
    The exe is **portable**: Python is not required, nothing is installed, no console window opens.
 2. **Close Path of Exile 2.** (The game reads its settings only at start and rewrites the config on exit.)
 3. **Run `PoE2Optimizer.exe`.** Windows SmartScreen may warn about an unsigned app: *More info → Run anyway*.
@@ -350,7 +357,7 @@ Environment overrides for testing: `POE2OPT_CONFIG`, `POE2OPT_DATA_DIR`, `POE2OP
 python -m pip install pyinstaller
 cd src
 python selftest.py        # CLI + GUI selftest on a temporary copy of the config (the real config is untouched)
-python build.py           # -> dist/PoE2Optimizer.exe + dist/PoE2Optimizer-4.6.0-win64.zip
+python build.py           # -> dist/PoE2Optimizer.exe + dist/PoE2Optimizer-4.7.0-win64.zip
 python build.py --no-zip  # exe only
 ```
 
