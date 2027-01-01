@@ -128,11 +128,20 @@ class App(tk.Tk):
         self.clarity = self.user.get("clarity", "balanced")
         if self.clarity not in core.CLARITY_PRESETS and self.clarity != "custom":
             self.clarity = "balanced"
+        # Профиль «Турбо 80 FPS» всегда со своей чёткостью (цель 80), иначе «Баланс»
+        # перезапишет цель dynamic_resolution_fps на 50.
+        if self.selected_profile == "turbo" and self.clarity != "turbo":
+            self.clarity = "turbo"
+            self.user["clarity"] = "turbo"
         # рендерер: auto (рекомендация по железу/замеру) | DirectX12 | Vulkan | keep (не менять)
         self.renderer_pref = self.user.get("renderer", "auto")
         if self.renderer_pref not in ("auto", "keep") + core.RENDERER_CHOICES:
             self.renderer_pref = "auto"
         self.rec_rend = {}
+        # сценарий твиков Windows: turbo (по умолчанию) | carbon (максимум, нужен админ)
+        self.tw_scenario = self.user.get("tw_scenario", "turbo")
+        if self.tw_scenario not in ("turbo", "carbon"):
+            self.tw_scenario = "turbo"
         self._progress_running = False
         self.pending = {}
         self.auto_hw = {}
@@ -893,6 +902,14 @@ class App(tk.Tk):
             if self.selected_profile != key:
                 self.selected_profile = key
                 self.user["profile"] = key
+                # Профиль «Турбо 80 FPS» требует своей чёткости (цель 80), иначе «Баланс»
+                # перезапишет цель на 50; при уходе с «Турбо» возвращаем обычную чёткость.
+                if key == "turbo" and self.clarity != "turbo":
+                    self.clarity = "turbo"
+                    self.user["clarity"] = "turbo"
+                elif key != "turbo" and self.clarity == "turbo":
+                    self.clarity = "balanced"
+                    self.user["clarity"] = "balanced"
                 core.save_user_settings(self.user)
                 self._reset_pending()
                 self._sound("click")
@@ -1911,7 +1928,7 @@ class App(tk.Tk):
 
         def work():
             try:
-                self.tw_q.put(("status", tweaks.status(), None))
+                self.tw_q.put(("status", tweaks.status(self.tw_scenario), None))
             except Exception as e:  # noqa: BLE001
                 self.tw_q.put(("status", None, str(e)))
         threading.Thread(target=work, daemon=True).start()
@@ -1932,6 +1949,15 @@ class App(tk.Tk):
                 txt = ui.tr(lang, "tw_status", gm=yn(gm == 1) + ("" if gm is not None else " (—)"),
                             dvr=yn(item.get("game_dvr") == 0), cap=yn(item.get("app_capture") == 0),
                             plan=plan)
+                # для сценария «Карбон» показываем, сколько служб уже отключено
+                svc = item.get("services") or {}
+                if svc.get("total"):
+                    txt += " · " + ui.tr(lang, "tw_svc_status", ok=svc.get("ok", 0), total=svc.get("total", 0))
+                    if svc.get("changed"):
+                        txt += " (" + ", ".join(svc["changed"][:6]) + \
+                               (" …" if len(svc["changed"]) > 6 else "") + ")"
+                if svc.get("need_admin"):
+                    txt += " · " + ui.tr(lang, "tw_no_admin")
                 col = T["MUTED"]
             if hasattr(self, "lbl_tw") and self.lbl_tw.winfo_exists():
                 self.lbl_tw.configure(text=txt, fg=col)
@@ -1953,13 +1979,51 @@ class App(tk.Tk):
         if self.tw_busy:
             self.after(120, self._tw_poll)
 
+    def _game_running(self):
+        """True — процесс игры запущен (твики Windows можно применять без остановки игры)."""
+        try:
+            return bool(self._game_pids())
+        except Exception:  # noqa: BLE001
+            return False
+
+    @staticmethod
+    def _tw_elevate():
+        """Перезапуск программы от имени администратора (нужно для сценария «Карбон»)."""
+        import ctypes
+        import sys as _sys
+        if getattr(_sys, "frozen", False):  # PyInstaller onefile
+            exe, params = _sys.executable, ""
+        else:
+            exe = _sys.executable
+            params = " ".join('"%s"' % a for a in _sys.argv)
+        try:
+            rc = ctypes.windll.shell32.ShellExecuteW(None, "runas", exe, params, None, 1)
+            return int(rc) > 32
+        except Exception:  # noqa: BLE001
+            return False
+
     def _tw_action(self, action):
         lang = self.lang
         if tweaks is None:
             messagebox.showerror(ui.tr(lang, "set_tweaks"), ui.tr(lang, "tw_none"), parent=self)
             return
+        scen = getattr(self, "tw_scenario", "turbo")
         if action == "apply":
-            if not messagebox.askyesno(ui.tr(lang, "set_tweaks"), ui.tr(lang, "tw_confirm"), parent=self):
+            # подтверждение зависит от сценария (carbon отключает службы)
+            key = "tw_confirm_carbon" if scen == "carbon" else "tw_confirm"
+            msg = ui.tr(lang, key)
+            if self._game_running():
+                msg += "\n\n" + ui.tr(lang, "tw_in_game")
+            if not messagebox.askyesno(ui.tr(lang, "set_tweaks"), msg, parent=self):
+                return
+            # «Карбон» пишет в HKLM — без админа ничего не меняем (иначе откат был бы неполным)
+            if scen == "carbon" and not tweaks.is_admin():
+                if messagebox.askyesno(ui.tr(lang, "set_tweaks"), ui.tr(lang, "tw_admin"), parent=self):
+                    if self._tw_elevate():
+                        self.destroy()
+                    else:
+                        messagebox.showwarning(ui.tr(lang, "set_tweaks"),
+                                               ui.tr(lang, "tw_no_admin"), parent=self)
                 return
         elif action == "rollback":
             if not messagebox.askyesno(ui.tr(lang, "set_tweaks"), ui.tr(lang, "tw_rb_confirm"), parent=self):
@@ -1975,7 +2039,7 @@ class App(tk.Tk):
 
         def work():
             try:
-                res = tweaks.apply_all() if action == "apply" else tweaks.rollback()
+                res = tweaks.apply_all(scen) if action == "apply" else tweaks.rollback()
                 self.tw_q.put((action, res, None))
             except Exception as e:  # noqa: BLE001
                 self.tw_q.put((action, None, str(e)))
@@ -1988,6 +2052,11 @@ class App(tk.Tk):
         if err or res is None:
             self._sound("err")
             messagebox.showerror(ui.tr(lang, "set_tweaks"), ui.tr(lang, "tw_err", err=err or "?"), parent=self)
+            self._tw_status_async()
+            return
+        if res.get("needs_admin"):
+            self._sound("err")
+            messagebox.showwarning(ui.tr(lang, "set_tweaks"), ui.tr(lang, "tw_no_admin"), parent=self)
             self._tw_status_async()
             return
         if action == "apply":
@@ -2138,6 +2207,23 @@ class App(tk.Tk):
         o, c = ui.card(p, T)
         o.pack(fill="x", pady=(0, 8))
         ui.section(c, ui.tr(lang, "set_tweaks"), T).pack(fill="x", padx=14, pady=(10, 4))
+        # выбор сценария: Турбо (80 FPS) / Карбон (максимум)
+        rsc = tk.Frame(c, bg=T["PANEL"])
+        rsc.pack(fill="x", padx=14, pady=(0, 4))
+        tk.Label(rsc, text=ui.tr(lang, "tw_scen"), bg=T["PANEL"], fg=T["FG"],
+                 font=ui.font("body", 10, bold=True)).pack(side="left", padx=(0, 12))
+        self.tw_sc_buttons = {}
+        for skey in ("turbo", "carbon"):
+            btn = ui.OrnateButton(rsc, ui.tr(lang, "tw_sc_" + skey),
+                                  lambda k=skey: self._tw_set_scenario(k),
+                                  kind="primary" if self.tw_scenario == skey else "secondary",
+                                  width=int(200 * self.sc), height=34)
+            btn.pack(side="left", padx=(0, 6))
+            self.tw_sc_buttons[skey] = btn
+        self.lbl_tw_note = tk.Label(c, text=ui.tr(lang, "tw_sc_" + self.tw_scenario + "_note"),
+                                    bg=T["PANEL"], fg=T["MUTED"], font=ui.font("body", 9), anchor="w",
+                                    justify="left", wraplength=int(860 * self.sc))
+        self.lbl_tw_note.pack(fill="x", padx=14, pady=(2, 6))
         tk.Label(c, text=ui.tr(lang, "tw_desc"), bg=T["PANEL"], fg=T["MUTED"], font=ui.font("body", 9), anchor="w",
                  justify="left", wraplength=int(860 * self.sc)).pack(fill="x", padx=14)
         self.lbl_tw = tk.Label(c, text="…", bg=T["PANEL"], fg=T["MUTED"], font=ui.font("body", 9), anchor="w",
@@ -2145,8 +2231,9 @@ class App(tk.Tk):
         self.lbl_tw.pack(fill="x", padx=14, pady=(4, 4))
         r = tk.Frame(c, bg=T["PANEL"])
         r.pack(fill="x", padx=14, pady=(0, 10))
-        ui.OrnateButton(r, ui.tr(lang, "set_tw_apply"), lambda: self._tw_action("apply"), kind="primary",
-                        width=int(180 * self.sc), height=34).pack(side="left", padx=(0, 6))
+        self.btn_tw_apply = ui.OrnateButton(r, ui.tr(lang, "set_tw_apply"), lambda: self._tw_action("apply"),
+                                            kind="primary", width=int(180 * self.sc), height=34)
+        self.btn_tw_apply.pack(side="left", padx=(0, 6))
         ui.OrnateButton(r, ui.tr(lang, "set_tw_rollback"), lambda: self._tw_action("rollback"), kind="secondary",
                         width=int(190 * self.sc), height=34).pack(side="left", padx=(0, 6))
         ui.OrnateButton(r, ui.tr(lang, "set_tw_refresh"), lambda: self._tw_action("status"), kind="ghost",
@@ -2155,6 +2242,22 @@ class App(tk.Tk):
             self._tw_show({"error": ui.tr(lang, "tw_none")})
         elif not self.selftest:
             self._tw_status_async()
+
+    def _tw_set_scenario(self, key):
+        """Переключает сценарий твиков (turbo|carbon) и перерисовывает кнопки/описание."""
+        if key not in ("turbo", "carbon") or key == self.tw_scenario:
+            return
+        self.tw_scenario = key
+        self.user["tw_scenario"] = key
+        core.save_user_settings(self.user)
+        lang = self.lang
+        for k, btn in (getattr(self, "tw_sc_buttons", {}) or {}).items():
+            btn.kind = "primary" if k == key else "secondary"
+            btn._draw()
+        if getattr(self, "lbl_tw_note", None) is not None:
+            self.lbl_tw_note.configure(text=ui.tr(lang, "tw_sc_" + key + "_note"))
+        self._sound("click")
+        self._tw_status_async()
 
     # ------------------------------------------------------------ ДОНАТ
     def _build_donate(self, f):
@@ -2734,6 +2837,83 @@ class App(tk.Tk):
             fs = {(s, k): v for s, k, v in core.profile_values("performance", "balanced")}
             assert fs[("DISPLAY", "upscale")] == "FSR" and fs[("DISPLAY", "upscale_sharpness")] == "0.4"
             log.append("clarity_presets=OK")
+            # ---- сценарии твиков Windows (Турбо/Карбон) — на фейковом backend:
+            # реестр, службы и план питания НЕ трогаем, бэкап пишем во временный каталог
+            if tweaks is not None:
+                import tempfile as _tf
+
+                class _FakeTw:
+                    """Backend-заглушка: записывает в словарь, ничего не меняет в системе."""
+                    def __init__(self):
+                        self.reg = {}
+                        self.plan = "Power Scheme GUID: 12345678-1234-1234-1234-1234567890ab (Balanced)"
+                        self.sets = []
+
+                    def reg_get(self, path, name):
+                        k = (path, name)
+                        return {"exists": True, "value": self.reg[k]} if k in self.reg \
+                            else {"exists": False, "value": None}
+
+                    def reg_set(self, path, name, value, reg_type=None):
+                        self.reg[(path, name)] = value
+                        self.sets.append((path, name, value))
+
+                    def reg_delete(self, path, name):
+                        self.reg.pop((path, name), None)
+
+                    def power_get_active(self):
+                        return self.plan
+
+                    def power_set_active(self, guid):
+                        self.plan = "Power Scheme GUID: %s (Test)" % guid
+
+                    def clean_dir(self, path):
+                        return 0
+
+                _env = {k: os.environ.get(k) for k in
+                        ("POE2OPT_TWEAK_BACKUP_DIR", "POE2OPT_TWEAK_STATE", "POE2OPT_TWEAK_LOG")}
+                _tmp = _tf.mkdtemp(prefix="tw_selftest_")
+                os.environ["POE2OPT_TWEAK_BACKUP_DIR"] = os.path.join(_tmp, "b")
+                os.environ["POE2OPT_TWEAK_STATE"] = os.path.join(_tmp, "state.txt")
+                os.environ["POE2OPT_TWEAK_LOG"] = os.path.join(_tmp, "log.md")
+                _old_b = tweaks.get_backend()
+                try:
+                    assert tweaks.SCENARIOS == ("turbo", "carbon"), tweaks.SCENARIOS
+                    assert tweaks.needs_admin("turbo") is False and tweaks.needs_admin("carbon") is True
+                    assert len(tweaks.scenario_reg("turbo")) == 9, tweaks.scenario_reg("turbo")
+                    assert len(tweaks.scenario_reg("carbon")) == 11, tweaks.scenario_reg("carbon")
+                    assert len(tweaks.scenario_services("carbon")) == 23
+                    # «Против мыла»: полное разрешение вместо динамического снижения
+                    crisp = {(s, k): v for s, k, v in core.profile_values("performance", "crisp")}
+                    assert crisp[("DISPLAY", "use_dynamic_resolution")] == "false", crisp
+                    assert crisp[("DISPLAY", "upscale_sharpness")] == "0.6", crisp
+                    # «Турбо»: применяется и откатывается на заглушке
+                    fb = _FakeTw()
+                    tweaks.set_backend(fb)
+                    r = tweaks.apply_all("turbo")
+                    assert r["ok"] and not r.get("needs_admin"), r
+                    keys = [k for k, _o, _n in r["changed"]]
+                    assert "game_mode" in keys and "visual_fx" in keys and "power_plan" in keys, keys
+                    rb = tweaks.rollback()
+                    assert rb["ok"], rb
+                    assert "AutoGameModeEnabled" in rb["restored"], rb["restored"]
+                    # «Карбон» без прав администратора — НЕ меняет ничего (иначе откат был бы неполным)
+                    if not tweaks.is_admin():
+                        tweaks.set_backend(_FakeTw())
+                        rc = tweaks.apply_all("carbon")
+                        assert rc.get("needs_admin") and not rc["changed"], rc
+                    tweaks.set_backend(fb)
+                    st = tweaks.status("carbon")
+                    assert st["scenario"] == "carbon" and "services" in st, st
+                    log.append("tweaks_scenarios=OK turbo_reg=9 carbon_reg=9+2 services=23 crisp=OK")
+                finally:
+                    tweaks.set_backend(_old_b)
+                    for _k, _v in _env.items():
+                        if _v is None:
+                            os.environ.pop(_k, None)
+                        else:
+                            os.environ[_k] = _v
+                    shutil.rmtree(_tmp, ignore_errors=True)
             # ---- применение/откат на временной копии (env от selftest.py)
             before = core.file_hash(core.CONFIG_PATH)
             res = core.apply_values(core.profile_values("performance", "sharp"), source="gui:selftest")

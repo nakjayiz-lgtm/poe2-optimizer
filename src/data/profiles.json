@@ -1,6 +1,46 @@
 {
  "version": 1,
  "profiles": {
+  "turbo": {
+   "order": 0,
+   "title": {
+    "ru": "Турбо 80 FPS",
+    "en": "Turbo 80 FPS"
+   },
+   "desc": {
+    "ru": "Цель — стабильные 80 FPS и в плотных боях: динамическое разрешение с целью 80 добирает FPS, когда монстров и эффектов много, лимит кадров 80 держит ровный тайминг (без разброса), тяжёлые эффекты выключены, текстуры Medium и FSR с резкостью 0.6 — картинка остаётся чёткой. На слабом железе разрешение может снизиться сильнее — это цена стабильных кадров.",
+    "en": "Target: a stable 80 FPS even in dense fights: dynamic resolution aiming at 80 picks up FPS when monsters and effects pile up, an 80 FPS cap keeps frame pacing even, heavy effects off, Medium textures and FSR at 0.6 sharpness keep the image crisp. On weaker hardware the resolution may drop further — that is the price of stable frames."
+   },
+   "clarity": {
+    "ru": "Чёткость: FSR + резкость 0.6 (по замерам резче 0.4), анизотропия вкл., текстуры Medium; при нехватке мощности разрешение снижается до цели 80 FPS.",
+    "en": "Clarity: FSR + 0.6 sharpness (measured sharper than 0.4), anisotropic filtering on, Medium textures; when GPU-bound the resolution scales down to the 80 FPS target."
+   },
+   "values": {
+    "DISPLAY.texture_filtering": "1",
+    "DISPLAY.screenspace_effects_resolution": "0",
+    "DISPLAY.light_quality": "0",
+    "DISPLAY.water_detail": "0",
+    "DISPLAY.global_illumination_detail": "0",
+    "DISPLAY.hdr": "false",
+    "DISPLAY.upscale": "FSR",
+    "DISPLAY.upscale_sharpness": "0.6",
+    "DISPLAY.triple_buffering": "false",
+    "DISPLAY.framerate_limit": "80",
+    "DISPLAY.background_framerate_limit": "30",
+    "DISPLAY.background_framerate_limit_enabled": "true",
+    "GENERAL.engine_multithreading_mode": "enabled",
+    "SOUND.channel_count": "low",
+    "DISPLAY.texture_quality": "Medium",
+    "DISPLAY.shadow_type": "Low",
+    "DISPLAY.bloom_strength": "0",
+    "DISPLAY.use_dynamic_resolution": "true",
+    "DISPLAY.dynamic_resolution_fps": "80",
+    "DISPLAY.use_dynamic_particle_culling2": "true",
+    "DISPLAY.vsync_mode": "Off",
+    "DISPLAY.framerate_limit_enabled": "true",
+    "SOUND.reverb_enabled2": "false"
+   }
+  },
   "performance": {
    "order": 1,
    "title": {
@@ -123,8 +163,40 @@
   }
  },
  "clarity_presets": {
-  "sharp": {
+  "turbo": {
+   "order": 0,
+   "title": {
+    "ru": "Турбо 80",
+    "en": "Turbo 80"
+   },
+   "desc": {
+    "ru": "Резкость 0.6, цель динам. разрешения 80 — держит кадры на уровне 80, картинка чёткая.",
+    "en": "Sharpness 0.6, dynamic resolution target 80 - holds frames at 80 with a crisp image."
+   },
+   "values": {
+    "DISPLAY.upscale_sharpness": "0.6",
+    "DISPLAY.dynamic_resolution_fps": "80"
+   }
+  },
+  "crisp": {
    "order": 1,
+   "title": {
+    "ru": "Против мыла",
+    "en": "Anti-blur"
+   },
+   "desc": {
+    "ru": "Полное разрешение без динамического снижения — если картинка мыльная, это её убирает. Резкость 0.6, FSR, анизотропия вкл. Цена: FPS ниже, чем с динамическим разрешением.",
+    "en": "Full resolution with no dynamic drop - if the image looks blurry, this removes it. Sharpness 0.6, FSR, anisotropic filtering on. Cost: lower FPS than with dynamic resolution."
+   },
+   "values": {
+    "DISPLAY.use_dynamic_resolution": "false",
+    "DISPLAY.upscale_sharpness": "0.6",
+    "DISPLAY.texture_filtering": "1",
+    "DISPLAY.upscale": "FSR"
+   }
+  },
+  "sharp": {
+   "order": 2,
    "title": {
     "ru": "Чётко",
     "en": "Sharp"
@@ -139,7 +211,7 @@
    }
   },
   "balanced": {
-   "order": 2,
+   "order": 3,
    "title": {
     "ru": "Баланс",
     "en": "Balanced"
@@ -154,7 +226,7 @@
    }
   },
   "soft": {
-   "order": 3,
+   "order": 4,
    "title": {
     "ru": "Мягко",
     "en": "Soft"

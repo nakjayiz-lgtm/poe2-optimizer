@@ -34,7 +34,7 @@ FROZEN = bool(getattr(sys, "frozen", False))
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 RES_DIR = getattr(sys, "_MEIPASS", SCRIPT_DIR)
 APP_NAME = "PoE2Optimizer"
-APP_VERSION = "4.7.0"
+APP_VERSION = "4.8.0"
 RENDERER_CHOICES = ("DirectX12", "Vulkan")
 DONATE_URL = "https://donatex.gg/donate/kailonely"
 RELEASES_URL = "https://github.com/nakjayiz-lgtm/poe2-optimizer/releases/latest"
@@ -695,7 +695,7 @@ def cmd_hw(args):
 
 def menu():
     print("poe2opt — оптимизатор конфига PoE2 (только INI, ToS-safe)")
-    print("  1) list\n  2) apply performance\n  3) apply balanced\n  4) apply quality")
+    print("  1) list\n  2) apply performance\n  3) apply balanced\n  4) apply quality\n  9) apply turbo (80 FPS)")
     print("  5) rollback\n  6) status\n  7) verify\n  8) log\n  0) выход")
     try:
         choice = input("> ").strip()
@@ -704,7 +704,7 @@ def menu():
     mapping = {
         "1": ["list"], "2": ["apply", "performance"], "3": ["apply", "balanced"],
         "4": ["apply", "quality"], "5": ["rollback"], "6": ["status"],
-        "7": ["verify"], "8": ["log"],
+        "7": ["verify"], "8": ["log"], "9": ["apply", "turbo", "--clarity", "turbo"],
     }
     return run(mapping[choice]) if choice in mapping else 0
 

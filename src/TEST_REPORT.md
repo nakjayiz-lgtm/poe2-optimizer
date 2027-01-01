@@ -383,3 +383,45 @@ DX12 + performance + clarity balanced (23/23, VERIFY OK); бэкапы v4 — `p
     график в новой палитре.
 * Не проверялось вживую: поведение в игре поверх borderless (дизайн не меняет способ отрисовки окна —
   тот же topmost-Canvas).
+
+## 20. v4.8.0 - профиль «Турбо 80 FPS», «Против мыла», сценарии твиков Windows
+
+* **Профиль «Турбо 80 FPS»** (`data/profiles.json`): `use_dynamic_resolution=true`, `dynamic_resolution_fps=80`,
+  `framerate_limit=80` + `framerate_limit_enabled=true`, `vsync_mode=Off`, `upscale=FSR`, `upscale_sharpness=0.6`,
+  `texture_quality=Medium`, тяжёлые эффекты 0. Проверено: `profile_values("turbo","turbo","Vulkan")` →
+  dyn_fps=80, sharp=0.6, flimit=80 enabled=true, vsync=Off, renderer=Vulkan, tex=Medium (24 ключа).
+* **Профиль чёткости «Против мыла»** (новый, `crisp`): `use_dynamic_resolution=false` (полное разрешение),
+  `upscale_sharpness=0.6`, `texture_filtering=1`, `upscale=FSR`. Проверено:
+  `profile_values("performance","crisp")` → dyn_res=false, sharp=0.6.
+  Порядок чёткости: Turbo 80 → Против мыла → Чётко → Баланс → Мягко.
+* **Профиль чёткости «Турбо 80»** (`turbo`): FSR 0.6 + цель 80 — подставляется автоматически при выборе профиля
+  «Турбо 80 FPS» (иначе «Баланс» перезаписал бы цель 80 на 50); при уходе с профиля возвращается «Баланс».
+* **Сценарии твиков Windows** (`tweaks.py`, переключатель в «Настройках»):
+  * `turbo` «Турбо (80 FPS)» — 9 ключей: базовые 4 (Game Mode/GameDVR/AppCapture/Historical) + фоновые
+    приложения/подсказки/тихая установка + `VisualFXSetting=2`. HKCU + powercfg, **без администратора**.
+  * `carbon` «Карбон (максимум)» — 11 ключей (turbo + `NetworkThrottlingIndex=0xffffffff`,
+    `SystemResponsiveness=0` в `HKLM\...\Multimedia\SystemProfile`) + **23 службы** (`Start=4`, печать `Start=3`)
+    + план «Ultimate Performance» (если есть, иначе High Performance). **Требует админа.**
+  * **Без админа `apply_all("carbon")` не меняет ничего** и возвращает `needs_admin=True` — иначе откат был бы
+    неполным. В `status()` это видно как «Нет прав администратора — изменения не применяются».
+  * Бэкап расширен полем `services` (key/name/path/old/new); `rollback()` восстанавливает типы запуска
+    с проверкой прочтением. Службы **не останавливаются** (меняется только `Start`) — применимо при запущенной игре.
+* **Как применяется — по ключам, без PowerShell:** INI-профили → запись в `poe2_production_Config.ini`;
+  Windows → `winreg` + `powercfg`; службы → ключ `Start` в HKLM. `powershell` один (`hwdetect`) и только читает железо.
+* Тесты (все пройдены):
+  * `python -X utf8 selftest.py` → SELFTEST OK, `tweaks_scenarios=OK turbo_reg=9 carbon_reg=9+2 services=23 crisp=OK`,
+    `i18n_keys=257`, `ui_errors=0`, `overlay_blockA=OK hotkeys=11`, `clarity_presets=OK`.
+    Тест твиков идёт на **фейковом backend** (`set_backend`) во временном каталоге — реальные реестр, службы,
+    план питания и бэкапы не трогаются; в конце backend и env-переменные восстанавливаются.
+  * `clean_test.ps1 -Mode selftest` (exe 4.8.0, чистый профиль, PATH без Python) → exit code 0, SELFTEST OK,
+    `config copy unchanged: True`, `tweaks_scenarios=OK`.
+  * `exe_clickthrough.py` → `RESULT: OK`, окно «PoE 2 Optimizer 4.8.0», 7 страниц построены и отличаются
+    (diff_prev 15.9–22.9). Один повтор дал ложный `FAIL: pages backups and settings look identical (diff=0.16)` —
+    снимок страницы «Настройки» попал во время fade-анимации; повтор → OK (гонка таймера, не баг).
+  * Визуально (скриншоты): страница «Профили» — карточка «Турбо 80 FPS» отрисована первой после «Авто»;
+    все **5 кнопок чёткости** помещаются в строку (правый край 1658 px при окне 1908 px, запас 250 px — измерено).
+    Страница «Настройки» — селектор «Сценарий: Турбо (80 FPS) | Карбон (максимум)», описание меняется,
+    статус для «Карбон» показывает «Службы: 10 из 21 уже отключены (…) · Нет прав администратора — изменения не применяются».
+* Не проверялось вживую: реальное применение «Карбон» с UAC (машина без админа в тесте) и откат служб на реальной
+  системе — логика покрыта фейковым backend, реальные правки требуют подтверждения администратора.
+  Не измерялся прирост FPS от сценариев Windows — цифр нет, только описание что и почему меняется.

@@ -9,7 +9,7 @@
 Auto-tuned profiles for your GPU · DirectX 12 / Vulkan picker · FSR sharpness ("no blur") · PresentMon benchmarks ·
 in-game overlay · byte-exact backups and rollback
 
-[![Download](https://img.shields.io/badge/⬇_DOWNLOAD-v4.7.0-d4af37?style=for-the-badge)](../../releases/latest)
+[![Download](https://img.shields.io/badge/⬇_DOWNLOAD-v4.8.0-d4af37?style=for-the-badge)](../../releases/latest)
 [![License](https://img.shields.io/badge/license-MIT-4c9be8?style=for-the-badge)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Windows_10_/_11_x64-0078D6?style=for-the-badge&logo=windows11&logoColor=white)](#installation)
 [![ToS-safe](https://img.shields.io/badge/ToS--safe-INI_+_OS_settings_only-2ea44f?style=for-the-badge)](#-safety-and-tos)
@@ -23,7 +23,33 @@ in-game overlay · byte-exact backups and rollback
 
 ---
 
-> 🆕 **What's new in 4.7.0 — a new PoE2 menu-style overlay design.**
+> 🆕 **What's new in 4.8.0 — the «Turbo 80 FPS» profile, anti-blur and Windows tweak scenarios.**
+> * **New profile «Turbo 80 FPS»:** the goal is steady ~80 FPS in dense fights (many monsters, effects and animations).
+>   Dynamic resolution targeting **80** picks up frames as the load grows; the **80** FPS limit keeps frame timing even
+>   (less 1% low spread); heavy effects off, Medium textures. Honest note: 80 FPS is a target, not a promise — on the
+>   measured RX 580 (2560×1440, town) the baseline is 34.9 FPS and the best result 60.2 FPS (Vulkan).
+> * **Anti-blur clarity preset «Против мыла»:** full internal resolution with no dynamic drop + FSR + sharpness 0.6 +
+>   anisotropic filtering — if the image looks blurry, this removes it (cost: lower FPS). The **«Turbo 80»** preset
+>   (FSR 0.6, target 80) is selected automatically with the Turbo profile.
+> * **Windows tweak scenarios in Settings:** a **«Turbo (80 FPS)»** / **«Carbon (max)»** switch.
+>   * **Turbo** — Game Mode on, Game DVR/background capture off, background apps and suggestions off, Windows visual
+>     effects → «best performance», «High Performance» power plan, shader-cache clean. Only `HKCU` + `powercfg` —
+>     **no administrator rights needed**.
+>   * **Carbon** — everything from Turbo + the Windows multimedia profile (`NetworkThrottlingIndex`,
+>     `SystemResponsiveness`) + disabling 23 optional services (Superfetch, indexing, telemetry, Xbox, ICS, print →
+>     Manual …) and the «Ultimate Performance» plan if present. **Requires administrator rights**; without them the
+>     program honestly reports «no changes applied» and touches nothing (otherwise rollback would be incomplete).
+>   * Original registry values, power plan and service start types are backed up — **rollback restores everything**.
+>     Services only change their start type and **nothing is stopped**, so the scenario can be applied **with the game
+>     running**.
+> * **How it's applied — by keys, without PowerShell:** game settings are written as keys into
+>   `poe2_production_Config.ini`, Windows via `winreg` (registry keys) and `powercfg`, services via the `Start` key.
+>   The single `powershell` in the project only **reads** hardware (`hwdetect`). No overclocking, no injectors or
+>   DLL hooks, no reading/writing game memory.
+> * Auto-tests: `SELFTEST OK` (GUI + CLI), `tweaks_scenarios=OK` (fake backend, system untouched),
+>   `overlay_blockA=OK`, 257 i18n keys RU/EN, byte-exact rollback.
+>
+> **From 4.7.0 — a new PoE2 menu-style overlay design.**
 > * Deep charcoal background and aged gold: a gold ◆ diamond ornament and a hairline under the header, header
 >   buttons glow gold on hover, «Меню»/«Скрыть» buttons get a thin gold frame.
 > * The big FPS number is set in Times New Roman (serif), the «FPS» caption is gold.
@@ -206,7 +232,7 @@ with the same average FPS (48.4 vs 48.9/48.0). Full internal resolution is kept;
   hardware report, clarity presets, field-for-field apply, **byte-exact rollback (SHA-256)**, PresentMon-missing handling, overlay demo FPS,
   7 pages built, hardware report from GUI, donate URL, 226 i18n keys.
 * **Clean-profile exe test**: the built `PoE2Optimizer.exe` run in an environment **without Python in PATH**, with its own `LOCALAPPDATA`
-  and a copied config → `--selftest` exit code 0, config copy unchanged, no console windows, window title *"PoE 2 Optimizer 4.7.0"*.
+  and a copied config → `--selftest` exit code 0, config copy unchanged, no console windows, window title *"PoE 2 Optimizer 4.8.0"*.
 * Full test report: [`src/TEST_REPORT.md`](src/TEST_REPORT.md).
 
 > **Honesty note.** These are real measurements from one machine. Other GPUs, CPUs and resolutions will give different absolute numbers —
@@ -216,7 +242,7 @@ with the same average FPS (48.4 vs 48.9/48.0). Full internal resolution is kept;
 
 ## 🚀 Installation
 
-1. **Download** the latest release: [`PoE2Optimizer-4.7.0-win64.zip`](../../releases/latest) (≈ 11.7 MB) — or the single `PoE2Optimizer-4.7.0.exe`.
+1. **Download** the latest release: [`PoE2Optimizer-4.8.0-win64.zip`](../../releases/latest) (≈ 11.7 MB) — or the single `PoE2Optimizer-4.8.0.exe`.
    The exe is **portable**: Python is not required, nothing is installed, no console window opens.
 2. **Close Path of Exile 2.** (The game reads its settings only at start and rewrites the config on exit.)
 3. **Run `PoE2Optimizer.exe`.** Windows SmartScreen may warn about an unsigned app: *More info → Run anyway*.
@@ -357,7 +383,7 @@ Environment overrides for testing: `POE2OPT_CONFIG`, `POE2OPT_DATA_DIR`, `POE2OP
 python -m pip install pyinstaller
 cd src
 python selftest.py        # CLI + GUI selftest on a temporary copy of the config (the real config is untouched)
-python build.py           # -> dist/PoE2Optimizer.exe + dist/PoE2Optimizer-4.7.0-win64.zip
+python build.py           # -> dist/PoE2Optimizer.exe + dist/PoE2Optimizer-4.8.0-win64.zip
 python build.py --no-zip  # exe only
 ```
 

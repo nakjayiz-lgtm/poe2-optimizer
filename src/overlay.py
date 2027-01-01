@@ -387,7 +387,7 @@ class OverlayWindow(tk.Toplevel):
     W, H = 386, 212
     BASE_W, BASE_H = 386, 212
     BASE_ALPHA = 0.93
-    PRESET_SHORT = {"performance": "Производительность", "balanced": "Баланс", "quality": "Качество"}
+    PRESET_SHORT = {"turbo": "Турбо 80 FPS", "performance": "Производительность", "balanced": "Баланс", "quality": "Качество"}
     HINT_NORMAL = "Ctrl+Alt+M — скрыть окно · Ctrl+колесо — прозрачность · Shift+колесо — размер"
     HINT_FIRST = "Перетащите мышью куда удобно · Ctrl+Alt+O — скрыть/показать"
 
