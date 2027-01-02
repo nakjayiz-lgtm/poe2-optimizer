@@ -28,13 +28,14 @@ import os
 import re
 import shutil
 import sys
+import time
 
 # Каталог ресурсов: рядом со скриптом (dev) или во временной папке PyInstaller (--onefile).
 FROZEN = bool(getattr(sys, "frozen", False))
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 RES_DIR = getattr(sys, "_MEIPASS", SCRIPT_DIR)
 APP_NAME = "PoE2Optimizer"
-APP_VERSION = "4.8.1"
+APP_VERSION = "4.8.2"
 RENDERER_CHOICES = ("DirectX12", "Vulkan")
 DONATE_URL = "https://donatex.gg/donate/kailonely"
 RELEASES_URL = "https://github.com/nakjayiz-lgtm/poe2-optimizer/releases/latest"
@@ -384,6 +385,110 @@ def rollback_last():
     entry += f"- SHA256 до отката: `{before}`, эталон бэкапа: `{ref}`, совпало: {ok}\n\n"
     log_write(entry)
     return {"ok": ok, "backup": bpath, "before": before, "after": ref, "exists": True}
+
+
+def restore_backup_file(bpath):
+    """Восстановить КОНКРЕТНЫЙ файл-бэкап в CONFIG_PATH (без изменения state). -> bool (SHA совпал)."""
+    try:
+        if not bpath or not os.path.exists(bpath):
+            return False
+        ref = file_hash(bpath)
+        shutil.copy2(bpath, CONFIG_PATH)
+        return file_hash(CONFIG_PATH) == ref
+    except OSError:
+        return False
+
+
+def launch_and_verify(exe=None, timeout=75.0, stable=18.0, poll=1.0,
+                      starter=None, alive=None, window=None,
+                      backup_path=None, auto_rollback=True, do_log=True):
+    """Запустить игру и убедиться, что она реально стартовала, с авто-откатом конфига при раннем крахе.
+
+    Параметры запуска/опроса можно подменить для автотеста (starter/alive/window).
+      * starter(exe) — как запустить (по умолчанию os.startfile).
+      * alive() -> truthy — процесс игры существует (по умолчанию game_pid()).
+      * window() -> truthy — у процесса есть главное окно (необязательно).
+    Состояния результата: "ok" (процесс прожил stable c + окно/стабильность),
+      "already_running", "crashed" (процесс появился и рано исчез),
+      "no_process" (процесс не появился за timeout), "inconclusive" (жив, но окно не найдено).
+    При crashed/no_process и auto_rollback + существующий backup_path конфиг восстанавливается байт-в-байт.
+    """
+    starter = starter or (lambda e: os.startfile(e))
+    alive = alive or (lambda: game_pid())
+    window = window or (lambda: None)
+    result = {"status": "unknown", "ok": False, "pid": None, "window_seen": False,
+              "lived_s": 0.0, "waited_s": 0.0, "rolled_back": False, "backup": backup_path,
+              "error": None}
+
+    try:
+        if alive():
+            result.update(status="already_running", ok=True)
+            return result
+    except Exception:  # noqa: BLE001
+        pass
+
+    t0 = time.time()
+    try:
+        starter(exe)
+    except Exception as e:  # noqa: BLE001
+        result.update(status="launch_error", error=str(e))
+        if auto_rollback and backup_path:
+            result["rolled_back"] = restore_backup_file(backup_path)
+        return result
+
+    seen_at = None
+    while time.time() - t0 < timeout:
+        time.sleep(poll)
+        elapsed = time.time() - t0
+        try:
+            p = alive()
+        except Exception:  # noqa: BLE001
+            p = None
+        try:
+            w = window()
+        except Exception:  # noqa: BLE001
+            w = None
+        if w:
+            result["window_seen"] = True
+        if p and seen_at is None:
+            seen_at = time.time()
+            result["pid"] = p if not isinstance(p, bool) else True
+        if seen_at is not None:
+            lived = time.time() - seen_at
+            result["lived_s"] = round(lived, 1)
+            # процесс был, но исчез до порога стабильности -> ранний выход/краш
+            if not p and lived < stable:
+                result["waited_s"] = round(elapsed, 1)
+                result["status"] = "crashed"
+                if auto_rollback and backup_path:
+                    result["rolled_back"] = restore_backup_file(backup_path)
+                    if do_log:
+                        log_write(f"## {now()} — launch verify: CRASH, auto-rollback\n\n"
+                                  f"- Игра завершилась через {lived:.1f} c после запуска; "
+                                  f"конфиг откачен из `{backup_path}` (ok={result['rolled_back']}).\n\n")
+                return result
+            # стабильно живёт stable секунд: старт успешен (окно — бонус)
+            if lived >= stable and (result["window_seen"] or window is None or window() is None):
+                result["waited_s"] = round(elapsed, 1)
+                result["status"] = "ok"
+                result["ok"] = True
+                return result
+
+    # таймаут
+    result["waited_s"] = round(time.time() - t0, 1)
+    if seen_at is None:
+        result["status"] = "no_process"
+        if auto_rollback and backup_path:
+            result["rolled_back"] = restore_backup_file(backup_path)
+            if do_log:
+                log_write(f"## {now()} — launch verify: NO PROCESS, auto-rollback\n\n"
+                          f"- Процесс игры не появился за {timeout:.0f} c; конфиг откачен "
+                          f"из `{backup_path}` (ok={result['rolled_back']}).\n\n")
+    else:
+        # процесс жив, но окно/стабильность не подтвердились — возможно, обновление/ласчер;
+        # авто-откат здесь ложно-положителен, поэтому не откатываем.
+        result["status"] = "inconclusive"
+    return result
 
 
 def validate_value(setting, value):

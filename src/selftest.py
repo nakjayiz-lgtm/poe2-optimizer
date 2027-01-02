@@ -35,6 +35,7 @@ def main():
         "POE2OPT_STATE": os.path.join(tmp, "state.txt"),
         "POE2OPT_LOG": os.path.join(tmp, "log.md"),
         "POE2OPT_DATA_DIR": os.path.join(tmp, "data"),
+        "POE2OPT_USER_SETTINGS": os.path.join(tmp, "data", "user_settings.json"),
     })
     sys.path.insert(0, HERE)
     import poe2opt as core  # пути уже подменены env-переменными
@@ -136,6 +137,53 @@ def main():
     rep_ok = os.path.exists(rep) and "Рекомендация профиля" in open(rep, encoding="utf-8").read()
     print(f"  hw_report.txt сохранён:  {rep_ok}")
     ok &= rep_ok
+
+    # ---------- проверка запуска игры + авто-откат при раннем крахе (фейковые пробы)
+    lv_ok = True
+    try:
+        bk_lv = os.path.join(tmp, "lv_backup.ini")
+        good_lv = b"[DISPLAY]\nrenderer_type=DirectX12\n"
+        with open(bk_lv, "wb") as f:
+            f.write(good_lv)
+
+        def break_cfg():
+            with open(cfg, "wb") as f:
+                f.write(b"BROKEN\n")
+
+        seq = {"i": 0}
+        def alive_crash():
+            seq["i"] += 1
+            return [False, True, False][min(seq["i"] - 1, 2)]
+
+        break_cfg()
+        rc = core.launch_and_verify(exe="x.exe", timeout=3, stable=0.5, poll=0.05,
+                                    starter=lambda e: None, alive=alive_crash,
+                                    window=lambda: None, backup_path=bk_lv, do_log=False)
+        assert rc["status"] == "crashed" and rc["rolled_back"] is True, rc
+        assert open(cfg, "rb").read() == good_lv
+
+        n = {"i": 0}
+        def alive_ok():
+            n["i"] += 1
+            return n["i"] > 1
+
+        rok = core.launch_and_verify(exe="x.exe", timeout=3, stable=0.3, poll=0.05,
+                                     starter=lambda e: None, alive=alive_ok,
+                                     window=lambda: True, backup_path=bk_lv, do_log=False)
+        assert rok["status"] == "ok" and rok["ok"] is True, rok
+
+        break_cfg()
+        rn = core.launch_and_verify(exe="x.exe", timeout=0.3, stable=1, poll=0.05,
+                                    starter=lambda e: None, alive=lambda: False,
+                                    window=lambda: None, backup_path=bk_lv, do_log=False)
+        assert rn["status"] == "no_process" and rn["rolled_back"] is True, rn
+        assert open(cfg, "rb").read() == good_lv
+        print("  [OK] launch_verify crash/ok/no_process + auto-rollback")
+    except Exception as e:  # noqa: BLE001
+        lv_ok = False
+        print("  [FAIL] launch_verify:", repr(e))
+    ok &= lv_ok
+
     if not ok:
         print("\nSELFTEST FAIL")
         return 1

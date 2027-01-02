@@ -2471,6 +2471,57 @@ class App(tk.Tk):
         except OSError as e:
             messagebox.showerror(ui.tr(self.lang, "bench_launch"), str(e), parent=self)
 
+    def _launch_game_verified(self, backup_path=None):
+        """Запуск после Apply с проверкой старта: core следит за процессом/окном и сам откатывает конфиг при раннем крахе."""
+        lang = self.lang
+        exe = (self.hw or {}).get("game_exe") or core.GAME_EXE
+        if not exe or not os.path.exists(exe):
+            self._launch_game()
+            return
+        self._gpids_ready = False  # быстрее подхватить запуск (чипы/автооверлей)
+        self._set_status(ui.tr(lang, "lv_checking"), self.T["ACCENT"])
+
+        def window_present():
+            try:
+                import ctypes as _ct
+                return bool(_ct.windll.user32.FindWindowW(None, "Path of Exile 2"))
+            except Exception:  # noqa: BLE001
+                return None
+
+        def work():
+            try:
+                r = core.launch_and_verify(exe, timeout=75, stable=18, poll=1.0,
+                                           window=window_present,
+                                           backup_path=backup_path, auto_rollback=True)
+            except Exception as e:  # noqa: BLE001
+                r = {"status": "error", "ok": False, "error": str(e), "rolled_back": False}
+            self.after(0, lambda: self._launch_verify_done(r))
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def _launch_verify_done(self, r):
+        lang = self.lang
+        st = (r or {}).get("status")
+        if st in ("ok", "already_running"):
+            self._sound("ok")
+            self._set_status(ui.tr(lang, "lv_ok"), self.T["GOOD"])
+        elif st == "crashed":
+            self._sound("err")
+            self._set_status(ui.tr(lang, "lv_crashed_rb"), self.T["BAD"])
+            messagebox.showerror(ui.tr(lang, "lv_title"), ui.tr(lang, "lv_crashed_rb"), parent=self)
+            self._reload_everything()
+        elif st == "no_process":
+            self._sound("err")
+            self._set_status(ui.tr(lang, "lv_no_process_rb"), self.T["BAD"])
+            messagebox.showerror(ui.tr(lang, "lv_title"), ui.tr(lang, "lv_no_process_rb"), parent=self)
+            self._reload_everything()
+        else:  # inconclusive / launch_error / error
+            msg = ui.tr(lang, "lv_inconclusive")
+            if (r or {}).get("error"):
+                msg += "\n" + str(r["error"])
+            self._set_status(msg, self.T["WARN"])
+            messagebox.showwarning(ui.tr(lang, "lv_title"), msg, parent=self)
+
     # ------------------------------------------------------------ ДЕЙСТВИЯ
     def _do_apply(self, interactive=True):
         # диалоги можно вызвать и из OrnateButton (передаётся event?) — команда без аргументов
@@ -2562,7 +2613,7 @@ class App(tk.Tk):
                 elif exe and os.path.exists(exe):
                     if messagebox.askyesno(ui.tr(lang, "btn_optimize"), msg + "\n\n" + ui.tr(lang, "applied_launch_q"),
                                            parent=self):
-                        self._launch_game()
+                        self._launch_game_verified(res.get("backup"))
                 else:
                     messagebox.showinfo(ui.tr(lang, "btn_optimize"), msg, parent=self)
         self._reload_everything()
@@ -2954,8 +3005,19 @@ class App(tk.Tk):
             st, err = core.parse_presentmon_csv(os.path.join(SCRIPT_DIR, "__nope__.csv"))
             assert st is None and err
             log.append("presentmon_missing_csv=handled")
-            # ---- оверлей (демо-режим)
+            # ---- оверлей (демо-режим): изолируем первый показ от реального/сохранённого
+            # состояния и фонового авто-оверлея (живой запущенной игры в т.ч.).
+            self.user["overlay_auto"] = False
+            self.user["ovl_hint_shown"] = False
+            if getattr(self, "ovl", None) is not None:
+                try:
+                    self.ovl.destroy()
+                except Exception:  # noqa: BLE001
+                    pass
+                self.ovl = None
             self._ensure_overlay()
+            self.user["ovl_hint_shown"] = False
+            self.ovl._hint_done = False
             for _ in range(6):
                 self.live.step_demo()
             self.ovl.show()
