@@ -48,6 +48,13 @@ in-game overlay · byte-exact backups and rollback
 >   DLL hooks, no reading/writing game memory.
 > * Auto-tests: `SELFTEST OK` (GUI + CLI), `tweaks_scenarios=OK` (fake backend, system untouched),
 >   `overlay_blockA=OK`, 257 i18n keys RU/EN, byte-exact rollback.
+> * **Live in-game re-test (2027-01-02, RX 580 2048SP 8 GB, 1440p, Vulkan, Act 3 camps):** the profile applies and
+>   the overlay shows «Preset: Turbo 80 FPS»; PresentMon + in-game F1 + overlay agree at **45–57 FPS** in camp
+>   (peak 72 in a light area), GPU 13.9–17.2 ms; the 22.7 FPS dip / 316 ms spike was a zone load + shader compile.
+>   **No stable 80** (GPU-bound; 80 is a target for stronger cards), but **no blur either** — 1:1 crops and the
+>   Laplacian metric confirm crisp text/world. Measured with background capture (AniDesk ~20% GPU + idle Roblox,
+>   nothing closed), so numbers are below a clean local session. Full tables/CSV: `src/TEST_REPORT.md` §20.1,
+>   proof shots `screenshots/proof_turbo_*_1440p.jpg`.
 >
 > **From 4.7.0 — a new PoE2 menu-style overlay design.**
 > * Deep charcoal background and aged gold: a gold ◆ diamond ornament and a hairline under the header, header

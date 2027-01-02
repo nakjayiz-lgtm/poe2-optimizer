@@ -298,3 +298,36 @@
   Настройки: renderer_type=DirectX12, texture_quality=Low, shadow_type=Low, global_illumination_detail=0, light_quality=0, screenspace_effects=1, upscale=FSR, vsync_mode=Off, use_dynamic_resolution=true, framerate_limit_enabled=false, framerate_limit=144, bloom_strength=0, engine_multithreading_mode=enabled, channel_count=low, networking_type=auto
 ```
 
+
+## Живой тест v4.8.0 «Турбо 80 FPS» — 2027-01-02 (RX 580 2048SP 8 ГБ, 1440p@180, Vulkan)
+Профиль применён и подтверждён в меню игры; фон: AniDesk (захват ~20% GPU, composed-copy present), Roblox простаивает; по просьбе пользователя ничего не закрывалось. Сырые CSV — POE2_KNOWLEDGE/live_tests/2027-01-02_turbo80/.
+
+```
+[v4.8.0 TURBO80 swamp-camp idle (фон: AniDesk+Roblox)] Замер от 2027-01-02 02:24:30 · PathOfExileSteam.exe · окно 30 с (PresentMon, msBetweenDisplayChange)
+  Средний FPS: 45.29 (по presents: 45.71)
+  1% low: 19.32 FPS · 0.1% low: 12.85
+  Худший кадр: 77.85 мс · медианный: 21.26 мс · p95 42.33 · p99 44.51
+  GPU-время кадра (ср.): 17.23 мс (макс 19.79)
+  Кадров: 1355 за 29.89 с · посекундно min/med/max: 41.7/45.5/47.1 FPS
+  Настройки: renderer_type=Vulkan, texture_quality=Medium, shadow_type=Low, effects=0, upscale=FSR, upscale_sharpness=0.6, use_dynamic_resolution=true, dynamic_resolution_fps=80, framerate_limit=80(enabled), vsync_mode=Off, 2560x1440 borderless
+```
+
+```
+[v4.8.0 TURBO80 movement + zone load (фон: AniDesk)] Замер от 2027-01-02 02:47:55 · PathOfExileSteam.exe · окно 40 с (PresentMon, msBetweenDisplayChange)
+  Средний FPS: 55.41 (по presents: 55.47)
+  1% low: 13.39 FPS · 0.1% low: 3.3
+  Худший кадр: 316.44 мс · медианный: 16.66 мс · p95 25.09 · p99 38.89
+  GPU-время кадра (ср.): 16.74 мс (макс 25.57)
+  Кадров: 2212 за 39.91 с · посекундно min/med/max: 22.7/49.4/72.0 FPS
+  Настройки: renderer_type=Vulkan, texture_quality=Medium, shadow_type=Low, effects=0, upscale=FSR, upscale_sharpness=0.6, use_dynamic_resolution=true, dynamic_resolution_fps=80, framerate_limit=80(enabled), vsync_mode=Off, 2560x1440 borderless
+```
+
+```
+[v4.8.0 TURBO80 ziggurat-camp idle warm (фон: AniDesk)] Замер от 2027-01-02 02:56:48 · PathOfExileSteam.exe · окно 30 с (PresentMon, msBetweenDisplayChange)
+  Средний FPS: 54.84 (по presents: 56.42)
+  1% low: 25.35 FPS · 0.1% low: 16.36
+  Худший кадр: 61.12 мс · медианный: 16.69 мс · p95 27.82 · p99 33.36
+  GPU-время кадра (ср.): 13.86 мс (макс 15.54)
+  Кадров: 1642 за 29.91 с · посекундно min/med/max: 51.0/55.3/57.3 FPS
+  Настройки: renderer_type=Vulkan, texture_quality=Medium, shadow_type=Low, effects=0, upscale=FSR, upscale_sharpness=0.6, use_dynamic_resolution=true, dynamic_resolution_fps=80, framerate_limit=80(enabled), vsync_mode=Off, 2560x1440 borderless
+```
