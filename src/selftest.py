@@ -43,6 +43,7 @@ def main():
     # Приводим копию к «дооптимизационному» состоянию, чтобы тест не зависел
     # от того, какой пресет сейчас применён в реальном конфиге.
     baseline = [
+        ("DISPLAY", "renderer_type", "DirectX12"),
         ("DISPLAY", "texture_quality", "Medium"), ("DISPLAY", "shadow_type", "High"),
         ("DISPLAY", "light_quality", "1"), ("DISPLAY", "water_detail", "1"),
         ("DISPLAY", "global_illumination_detail", "1"), ("DISPLAY", "texture_filtering", "1"),

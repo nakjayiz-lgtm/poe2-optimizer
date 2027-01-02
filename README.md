@@ -9,7 +9,7 @@
 Auto-tuned profiles for your GPU · DirectX 12 / Vulkan picker · FSR sharpness ("no blur") · PresentMon benchmarks ·
 in-game overlay · byte-exact backups and rollback
 
-[![Download](https://img.shields.io/badge/⬇_DOWNLOAD-v4.8.0-d4af37?style=for-the-badge)](../../releases/latest)
+[![Download](https://img.shields.io/badge/⬇_DOWNLOAD-v4.8.1-d4af37?style=for-the-badge)](../../releases/latest)
 [![License](https://img.shields.io/badge/license-MIT-4c9be8?style=for-the-badge)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Windows_10_/_11_x64-0078D6?style=for-the-badge&logo=windows11&logoColor=white)](#installation)
 [![ToS-safe](https://img.shields.io/badge/ToS--safe-INI_+_OS_settings_only-2ea44f?style=for-the-badge)](#-safety-and-tos)
@@ -23,7 +23,17 @@ in-game overlay · byte-exact backups and rollback
 
 ---
 
-> 🆕 **What's new in 4.8.0 — the «Turbo 80 FPS» profile, anti-blur and Windows tweak scenarios.**
+> 🆕 **What's new in 4.8.1 — live-measured Turbo profile and stronger diagnostics.**
+> * **Settings → hardware report** gets a **Copy report** button and live **AMD GPU clocks/load via ADL**
+>   (core/memory MHz, activity %, PCIe); anomalously low clocks under high load add an idle/power/thermal-throttle hint.
+> * The Turbo 80 profile was **measured live** in the Act-3 camp (RX 580 2048SP, 1440p, Vulkan): a ~69 FPS camp
+>   ceiling (~75 GPU-bound); textures and the FSR scale are neutral in this scene, full GI/lighting costs **−13 FPS**
+>   (+3.4 ms GPU) and High shadows **−2.7 FPS** (+0.55 ms) — the Minimum profile choices are backed by a one-setting
+>   A/B table (`src/TEST_REPORT.md` §20.2).
+> * The self-test temp config is isolated from the machine's renderer (forced DirectX12) — the DX12→Vulkan check
+>   no longer depends on the user's current renderer. 259 RU/EN strings; `SELFTEST OK` on source and frozen exe.
+>
+> **From 4.8.0 — the «Turbo 80 FPS» profile, anti-blur and Windows tweak scenarios.**
 > * **New profile «Turbo 80 FPS»:** the goal is steady ~80 FPS in dense fights (many monsters, effects and animations).
 >   Dynamic resolution targeting **80** picks up frames as the load grows; the **80** FPS limit keeps frame timing even
 >   (less 1% low spread); heavy effects off, Medium textures. Honest note: 80 FPS is a target, not a promise — on the
@@ -239,7 +249,7 @@ with the same average FPS (48.4 vs 48.9/48.0). Full internal resolution is kept;
   hardware report, clarity presets, field-for-field apply, **byte-exact rollback (SHA-256)**, PresentMon-missing handling, overlay demo FPS,
   7 pages built, hardware report from GUI, donate URL, 226 i18n keys.
 * **Clean-profile exe test**: the built `PoE2Optimizer.exe` run in an environment **without Python in PATH**, with its own `LOCALAPPDATA`
-  and a copied config → `--selftest` exit code 0, config copy unchanged, no console windows, window title *"PoE 2 Optimizer 4.8.0"*.
+  and a copied config → `--selftest` exit code 0, config copy unchanged, no console windows, window title *"PoE 2 Optimizer 4.8.1"*.
 * Full test report: [`src/TEST_REPORT.md`](src/TEST_REPORT.md).
 
 > **Honesty note.** These are real measurements from one machine. Other GPUs, CPUs and resolutions will give different absolute numbers —
@@ -249,7 +259,7 @@ with the same average FPS (48.4 vs 48.9/48.0). Full internal resolution is kept;
 
 ## 🚀 Installation
 
-1. **Download** the latest release: [`PoE2Optimizer-4.8.0-win64.zip`](../../releases/latest) (≈ 11.7 MB) — or the single `PoE2Optimizer-4.8.0.exe`.
+1. **Download** the latest release: [`PoE2Optimizer-4.8.1-win64.zip`](../../releases/latest) (≈ 11.7 MB) — or the single `PoE2Optimizer-4.8.1.exe`.
    The exe is **portable**: Python is not required, nothing is installed, no console window opens.
 2. **Close Path of Exile 2.** (The game reads its settings only at start and rewrites the config on exit.)
 3. **Run `PoE2Optimizer.exe`.** Windows SmartScreen may warn about an unsigned app: *More info → Run anyway*.
@@ -390,7 +400,7 @@ Environment overrides for testing: `POE2OPT_CONFIG`, `POE2OPT_DATA_DIR`, `POE2OP
 python -m pip install pyinstaller
 cd src
 python selftest.py        # CLI + GUI selftest on a temporary copy of the config (the real config is untouched)
-python build.py           # -> dist/PoE2Optimizer.exe + dist/PoE2Optimizer-4.8.0-win64.zip
+python build.py           # -> dist/PoE2Optimizer.exe + dist/PoE2Optimizer-4.8.1-win64.zip
 python build.py --no-zip  # exe only
 ```
 

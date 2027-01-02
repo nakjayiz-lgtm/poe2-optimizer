@@ -1898,6 +1898,22 @@ class App(tk.Tk):
             messagebox.showinfo(ui.tr(lang, "set_hw_report"), ui.tr(lang, "hw_report_saved", path=p), parent=self)
         return p
 
+    def _copy_hw_report(self):
+        """Скопировать текстовый отчёт железа в буфер (для багрепорта без сохранения файла)."""
+        lang = self.lang
+        try:
+            hw = self.hw or hwdetect.detect_hardware()
+            txt = hwdetect.report_text(hw, lang)
+            self.clipboard_clear()
+            self.clipboard_append(txt)
+            self.update()
+        except Exception as e:  # noqa: BLE001
+            self._set_status(ui.tr(lang, "hw_report_err", err=e), self.T["BAD"])
+            return ""
+        self._set_status(ui.tr(lang, "hw_copy_ok"), self.T["GOOD"])
+        self._sound("ok")
+        return txt
+
     def _open_path(self, path):
         try:
             if os.path.exists(path):
@@ -2190,9 +2206,11 @@ class App(tk.Tk):
         r2 = tk.Frame(c, bg=T["PANEL"])
         r2.pack(fill="x", padx=14, pady=(0, 10))
         ui.OrnateButton(r2, ui.tr(lang, "set_hw_report"), self._save_hw_report, kind="secondary",
-                        width=int(250 * self.sc), height=34).pack(side="left")
+                        width=int(220 * self.sc), height=34).pack(side="left")
+        ui.OrnateButton(r2, ui.tr(lang, "hw_copy"), self._copy_hw_report, kind="secondary",
+                        width=int(170 * self.sc), height=34).pack(side="left", padx=(6, 0))
         tk.Label(r2, text=ui.tr(lang, "set_hw_report_hint"), bg=T["PANEL"], fg=T["MUTED"], font=ui.font("body", 9),
-                 anchor="w", justify="left", wraplength=int(600 * self.sc)).pack(side="left", padx=10)
+                 anchor="w", justify="left", wraplength=int(360 * self.sc)).pack(side="left", padx=10)
         # ---- Обновления
         o, c = ui.card(p, T)
         o.pack(fill="x", pady=(0, 8))
@@ -3094,6 +3112,11 @@ class App(tk.Tk):
                        "monitor": {"width": 2560, "height": 1440, "hz": 180, "pixels": 3686400}}
             rp2 = self._save_hw_report()
             assert rp2 and os.path.exists(rp2) and os.path.exists(os.path.join(os.path.dirname(rp2), "hw_report.json")), rp2
+            cptxt = self._copy_hw_report()
+            assert cptxt and "RX 580" in cptxt and len(cptxt) > 200, "copy hw report failed"
+            _clk = hwdetect.gpu_clock_adl()
+            assert _clk is None or (isinstance(_clk, dict) and _clk.get("engine_mhz", 0) > 0), _clk
+            assert isinstance(hwdetect.gpu_clock_hint(_clk, "AMD Radeon RX 580 2048SP", "ru"), str)
             shutil.rmtree(os.path.dirname(rp2), ignore_errors=True)
             self.hw = hw_keep
             self._invalidate_pages()

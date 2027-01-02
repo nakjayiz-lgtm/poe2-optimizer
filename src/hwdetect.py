@@ -420,6 +420,88 @@ def recommend_renderer(hw=None, lang="ru"):
     return rr.get("default", "DirectX12"), ""
 
 
+def gpu_clock_adl(adapter=0):
+    """Живые частоты/загрузка AMD GPU через ADL Overdrive5 (atiadlxx.dll), без прав администратора.
+
+    Только чтение. Возвращает dict с engine_mhz/mem_mhz/activity/vddc/bus или None, если ADL недоступен
+    (не-AMD, нет драйвера, ошибка вызова). Единицы ADL: частоты — в сотнях кГц (делим на 100 → МГц).
+    """
+    if os.name != "nt":
+        return None
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        adl = ctypes.windll.LoadLibrary("atiadlxx.dll")
+        k32 = ctypes.windll.kernel32
+        k32.GetProcessHeap.restype = wintypes.HANDLE
+        k32.HeapAlloc.restype = ctypes.c_void_p
+        k32.HeapAlloc.argtypes = [wintypes.HANDLE, wintypes.DWORD, ctypes.c_size_t]
+
+        @ctypes.CFUNCTYPE(ctypes.c_void_p, ctypes.c_int)
+        def _malloc(size):
+            return k32.HeapAlloc(k32.GetProcessHeap(), 0x00000008, max(size, 1))
+
+        adl.ADL_Main_Control_Create.argtypes = [ctypes.c_void_p, ctypes.c_int]
+        adl.ADL_Main_Control_Create.restype = ctypes.c_int
+        if adl.ADL_Main_Control_Create(_malloc, 1) != 0:
+            return None
+
+        class _PMActivity(ctypes.Structure):
+            _fields_ = [
+                ("iSize", ctypes.c_int), ("iEngineClock", ctypes.c_int), ("iMemoryClock", ctypes.c_int),
+                ("iVddc", ctypes.c_int), ("iActivityPercent", ctypes.c_int), ("iCurrentPerformanceLevel", ctypes.c_int),
+                ("iCurrentBusSpeed", ctypes.c_int), ("iCurrentBusLanes", ctypes.c_int),
+                ("iMaximumBusLanes", ctypes.c_int), ("iReserved", ctypes.c_int),
+            ]
+
+        act = _PMActivity()
+        act.iSize = ctypes.sizeof(_PMActivity)
+        adl.ADL_Overdrive5_CurrentActivity_Get.argtypes = [ctypes.c_int, ctypes.POINTER(_PMActivity)]
+        adl.ADL_Overdrive5_CurrentActivity_Get.restype = ctypes.c_int
+        rc = adl.ADL_Overdrive5_CurrentActivity_Get(int(adapter), ctypes.byref(act))
+        try:
+            adl.ADL_Main_Control_Destroy()
+        except Exception:  # noqa: BLE001
+            pass
+        if rc != 0:
+            return None
+        return {
+            "engine_mhz": round(act.iEngineClock / 100.0),
+            "mem_mhz": round(act.iMemoryClock / 100.0),
+            "activity": int(act.iActivityPercent),
+            "vddc_raw": int(act.iVddc),
+            "bus_lanes": int(act.iCurrentBusLanes),
+        }
+    except Exception:  # noqa: BLE001 — ADL необязателен (NVIDIA/без драйвера/ненаходит DLL)
+        return None
+
+
+def gpu_clock_hint(clk, gpu_name="", lang="ru"):
+    """Понятная подсказка про idle/троттлинг по частотам ADL. '' если всё в норме или данных нет."""
+    if not clk:
+        return ""
+    eng, act = clk.get("engine_mhz", 0), clk.get("activity", 0)
+    name = (gpu_name or "").lower()
+    # RX 580 (Polaris 20/2048SP): база ~1168 МГц, типичная игровая частота 1150–1340; idle-ядро ~300 МГц.
+    low_threshold = 500 if ("rx 580" in name or "polaris" in name) else 400
+    if act >= 85 and 0 < eng < low_threshold:
+        if lang == "en":
+            return (f"GPU load {act}% but core clock only ~{eng} MHz (idle power-saving state). "
+                     "If FPS is low: set Windows power plan to High performance, close overlays/remote-desktop "
+                     "capture, and in AMD Adrenalin set Power Tuning/Anti-Lag off-check; reconnect the monitor to the "
+                     "dedicated GPU, then reboot the game.")
+        return (f"GPU загружена на {act}%, но частота ядра всего ~{eng} МГц (похоже на энергосберегающий idle/троттлинг). "
+                "При низком FPS: включи план «Высокая производительность», закрой оверлеи/захват удалённого рабочего стола "
+                "(AniDesk/AnyDesk), проверь, что монитор подключён к дискретной карте, и перезапусти игру; "
+                "в Adrenalin проверь Power Limit и температуру.")
+    if act >= 95 and eng and eng < 900 and "rx 580" in name:
+        if lang == "en":
+            return f"At {act}% load the RX 580 core is at ~{eng} MHz - likely power/thermal throttling; check temps and Power Limit in Adrenalin."
+        return f"При {act}% загрузки RX 580 держит ~{eng} МГц — вероятен силовой/температурный троттлинг; проверь температуры и Power Limit в Adrenalin."
+    return ""
+
+
 def report_text(hw=None, lang="ru"):
     """Текстовый отчёт «железо → рекомендация» (для проверки таблицы автоподбора на разных ПК)."""
     hw = hw if hw is not None else detect_hardware()
@@ -450,6 +532,19 @@ def report_text(hw=None, lang="ru"):
         f"Рекомендация рендерера: {rend}",
         f"  причина: {rwhy or '—'}",
     ]
+    try:
+        clk = gpu_clock_adl()
+    except Exception:  # noqa: BLE001
+        clk = None
+    if clk:
+        lines.append(
+            f"  частоты/загрузка (ADL): ядро ~{clk['engine_mhz']} МГц · память ~{clk['mem_mhz']} МГц · "
+            f"активность {clk['activity']}% · PCIe x{clk['bus_lanes']}")
+        hint = gpu_clock_hint(clk, g.get("name", ""), lang)
+        if hint:
+            lines.append(f"  ! {hint}")
+    else:
+        lines.append("  частоты GPU: ADL недоступен (не AMD или нет драйвера) — проверь частоты в Adrenalin/диспетчере задач")
     return "\n".join(lines)
 
 
